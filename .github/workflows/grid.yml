@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/grid.yml']
+    paths: ['.github/workflows/grid.yml', 'grid_collect.py']
   schedule:
     - cron: '17 * * * *'
 permissions:
@@ -19,43 +19,10 @@ jobs:
         shell: bash
         run: |
           set -eu
-          if git ls-remote --exit-code origin refs/heads/grid-data; then
-            git fetch origin grid-data
-            git switch -c grid-data FETCH_HEAD
-          else
-            git switch --orphan grid-data
-          fi
-          python -I - <<'PY'
-          import json, datetime, urllib.request, pathlib
-          from concurrent.futures import ThreadPoolExecutor
-          now = datetime.datetime.now(datetime.timezone.utc)
-          def day(n): return (now + datetime.timedelta(days=n)).date().isoformat()
-          base = 'https://api.energy-charts.info/'
-          urls = {'price': base+f'price?bzn=DE-LU&start={day(-5)}&end={day(1)}',
-                  'power': base+f'public_power?country=de&start={day(-2)}&end={day(0)}',
-                  'market':'https://api.awattar.de/v1/marketdata?start='+str(int((now.timestamp()-432000)*1000))}
-          urls['weather']='https://api.open-meteo.com/v1/forecast?latitude=52.52,53.55,50.94,48.14,50.11&longitude=13.41,9.99,6.96,11.58,8.68&current=temperature_2m,wind_speed_10m&timeformat=unixtime'
-          def pull(item):
-              key,url=item
-              try:
-                  with urllib.request.urlopen(url,timeout=35) as f: data=json.loads(f.read(2500000))
-                  if key=='weather':
-                      assert len(data)==5 and all('current' in city for city in data)
-                  else:
-                      field={'market':'data','price':'price','power':'production_types'}[key]
-                      assert data[field]
-                  print(key, 'OK', str(data)[:110])
-                  return key,dict(data=data,at=now.isoformat(),url=url)
-              except Exception as e:
-                  print(key,'failed',str(e)[:100]); return key,None
-          path=pathlib.Path('grid.json')
-          out=json.loads(path.read_text()) if path.exists() else {}
-          with ThreadPoolExecutor(4) as pool:
-              updates={k:v for k,v in pool.map(pull,urls.items()) if v}
-          if not updates: raise RuntimeError('No fresh sources')
-          out.update(updates)
-          path.write_text(json.dumps(out,separators=(',',':'),allow_nan=False))
-          PY
+          cp grid_collect.py "$RUNNER_TEMP/collect.py"
+          git fetch origin grid-data
+          git switch -c grid-data FETCH_HEAD
+          python -I "$RUNNER_TEMP/collect.py"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add grid.json
