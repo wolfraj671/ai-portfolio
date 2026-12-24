@@ -1,0 +1,11 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {search}=require('./engine')
+test('related wording without term overlap',()=>{
+  const results=search('How many colleagues can I invite?', 'Cloud space is 5 GB.\nThe team size is twenty users.')
+  assert.equal(results[0].id,2)
+  assert.equal(results[0].lexical,0)
+})
+test('unseen vocabulary cannot rank',()=>assert.deepEqual(search('xyzxyz','trial duration'),[]))
+test('reject overlong documents',()=>assert.throws(()=>search('storage','x'.repeat(50001))))
+test('limit passage count',()=>assert.throws(()=>search('trial','a\n'.repeat(201))))

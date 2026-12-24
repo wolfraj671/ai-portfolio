@@ -34,3 +34,7 @@ This is constrained template generation with typed records. It cannot read arbit
 Run node challenge.js to regenerate challenge-report.js. The first-pass decisions are stored in initial.json. To reproduce them, use the v4 engine snapshot in engine-v4.txt in place of engine.js in a separate copy. Do not use --freeze unless intentionally starting a new study. Questions were written for the project, without a third-party evaluator. The current rules have seen these questions, so the second pass measures regression coverage, not unseen accuracy.
 
 The standalone archive includes local presentation assets. Portfolio navigation, the journal and the exercise guide link to Ali’s public site. The embedded inference engine works offline.
+
+## Document search and server comparison
+
+Run node --test search.test.js to test the in-tab topic-vector search. TXT and Markdown input remains local. The optional server comparison requires the portfolio Worker available at https://github.com/wolfraj671/ai-portfolio. For an isolated clone use the local Check evidence button. The FastAPI adapter remains a separate development tool.

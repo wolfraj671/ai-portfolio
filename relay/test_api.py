@@ -44,3 +44,21 @@ class Checks(unittest.TestCase):
     def test_usage_is_not_an_allowance(self):
         for question in ("How much storage do I have left?", "How many seats are occupied?", "What is my ticket resolution time?"):
             self.assertEqual(self.send(question).json()["status"],"review")
+
+    def test_unknown_plan_is_never_the_selected_plan(self):
+        for tier in ("Plus","PLUS","plus","Ｐｌｕｓ","Team","Growth","Gold","Pro+","X9","Basic Pro"):
+            for plan in ("Basic", "Pro"):
+                with self.subTest(tier=tier, selected=plan):
+                    data = self.send(f"How many days is the free trial on the {tier} plan?",plan).json()
+                    self.assertEqual(data["status"],"review")
+                    self.assertEqual(data["refs"],[])
+
+    def test_unknown_tier_positions(self):
+        for q in ["How long is the trial on Flex?", "How long is the trial for plan Plus?",
+                  "How many days is the trial on the Alpha tier?", "How long is the Plus trial?"]:
+            self.assertEqual(self.send(q).json()["status"],"review")
+
+    def test_supported_plans(self):
+        for plan,days in [("Basic",7),("Pro",14)]:
+            data=self.send(f"How long is the free trial on the {plan} plan?",plan).json()
+            self.assertEqual(data["refs"][0]["value"],days)

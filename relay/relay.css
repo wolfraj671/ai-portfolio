@@ -3,3 +3,4 @@
 @media(max-width:700px){#out article:last-child{grid-row:1}}
 .sitehead nav .brand{margin-right:0}.sitehead nav .links a{margin:0;font:15px Arial,sans-serif;letter-spacing:normal}.sitehead nav .brand svg{display:block}.sitehead nav .get{margin:0}.sitehead nav .links{flex-wrap:nowrap}
 @media(max-width:850px){.sitehead nav .brand{margin-right:auto}}
+.cloud,.cloud p{max-width:760px}.source{text-decoration:underline;color:var(--accent)}#search label{display:block;margin-bottom:16px}#matches article{margin-top:16px;overflow-wrap:anywhere}#documents{height:auto;max-width:100%;margin-bottom:16px}#vote button{margin:5px}#demo input,#search input{min-width:0}#demo form label{min-width:0}#rank,.line,.panel{overflow-wrap:anywhere}#out article{min-width:0}

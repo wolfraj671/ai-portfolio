@@ -42,6 +42,21 @@ function createEngine(KB,docs,model){
    const base={baseline,sorted,intent,question,plan}
    const hold=(reason,refs=[])=>({...base,status:'review',reason,refs})
    const terms=words(question)
+   // Plan names are a closed vocabulary. Never infer an unknown tier from the dropdown.
+   const normalized=question.normalize('NFKC').toLowerCase().replace(/['’]s\b/g,'')
+   const tokens=normalized.match(/[\p{L}\p{N}+]+/gu)||[]
+   const selected=plan.toLowerCase()
+   const stop=()=>hold('Confirm the plan first. Only Basic and Pro policies are available.')
+   if(tokens.some(t=>t.includes('+')||/^(plus|deluxe|premium|enterprise|starter|standard|business|gold|student|platinum|ultimate|lite|unlimited)$/.test(t)))return stop()
+   for (const [i,t] of tokens.entries()){
+     if (/^(plan|tier|package|subscription)$/.test(t)) {
+       const before=tokens[i-1],after=tokens[i+1]
+       if (before && ![selected,'the','my','our','this','your','a','current','selected','on','for','in'].includes(before))return stop()
+       if (after && ![selected,'is','does','have','has','include','includes','allow','allows','offer','offers','last','trial','storage','limit','support','upload','seat','size','and','with'].includes(after))return stop()
+     }
+   }
+   if(/\b(?:on|for|under|with)\s+(?:the\s+)?[\p{L}\p{N}+-]+\s*[?.!]*$/u.test(normalized) &&
+      ![selected,'files','me','us','teams','users','storage','support','attachments','free','evaluation','trial','deletion','uploads'].includes(tokens.at(-1)))return stop()
    // Profile data and ticket lifecycle are not in the policy index.
    if(/\b(left|used|remaining|occupied|yesterday|consumed|unused|spent|balance|currently|already|available now|so far|last week|logged in|my account|this month)\b/i.test(question))return hold('That requires live account data. A plan allowance cannot tell you current usage.')
    if(/\b(resolve|resolved|resolution|fix|restart|renew|reset|reopen|times|reapply|repeat)\b/i.test(question))return hold('This asks about a separate process. The numeric policy does not cover it.')
@@ -60,7 +75,25 @@ function createEngine(KB,docs,model){
    const source=candidates[0]
    return {...base,status:'answer',reason:'The '+plan+' '+KB[first.topic][0]+' is '+source.value+' '+KB[first.topic][1]+'.',refs:[source]}
  }
- return {run,parse}
+ // Use the learned topic distributions as domain-specific document vectors.
+ function search(query,text){
+   if(!query.trim()||query.length>300||!text.trim()||text.length>50000)
+     throw Error('Enter a question and 1–50,000 characters of text.')
+   const q=vector(query)
+   if(!q.size)return []
+   const embed=v=>new Map(route(v).map(({topic,score})=>[topic,score-1/model.classes.length]))
+   const cosine=(a,b)=>[...a].reduce((s,[key,x])=>s+x*(b.get(key)||0),0)/
+     (Math.hypot(...a.values())*Math.hypot(...b.values())||1)
+   const intent=embed(q)
+   const chunks=text.split(/\r?\n/).flatMap(line=>line.trim().match(/.{1,640}(?:\s|$)|.{1,640}/g)||[])
+   if(chunks.length>200)throw Error('Use up to 200 nonempty passages.')
+   return chunks.map((passage,i)=>{
+     const v=vector(passage)
+     const lexical=cosine(q,v),semantic=cosine(intent,embed(v))
+     return {passage,id:i+1,lexical,semantic,score:v.size ? .65*semantic+.35*lexical:0}
+   }).filter(x=>x.score>=.25).sort((a,b)=>b.score-a.score).slice(0,3)
+ }
+ return {run,parse,search}
 }
 if(typeof module!=='undefined'){
  const {KB,docs}=require('./data.js')
