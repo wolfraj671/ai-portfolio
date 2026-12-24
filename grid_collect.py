@@ -11,6 +11,7 @@ urls = {'price': base+f'price?bzn=DE-LU&start={day(-5)}&end={day(1)}',
         'power': base+f'public_power?country=de&start={day(-2)}&end={day(0)}',
         'weather':'https://api.open-meteo.com/v1/forecast?latitude=52.52,53.55,50.94,48.14,50.11&longitude=13.41,9.99,6.96,11.58,8.68&current=temperature_2m,wind_speed_10m&timeformat=unixtime',
         'smard':'https://www.smard.de/app/chart_data/'}
+urls['midnight']='https://api.awattar.de/v1/marketdata?start='+str(int(now.timestamp()//86400)*86400000)
 for d in range(6):
     urls['m'+str(d)]='https://api.awattar.de/v1/marketdata'+('?start='+str(int(now.timestamp()//86400-d)*86400000) if d else '')
 

@@ -51,7 +51,7 @@ async function ask(){
  if(conflict)answer='Possible conflicting values. Review the passages below.'
  else{
  answer=top.text+' ['+top.id+']'
- if(await availableLM()){
+ if(el('generate').checked&&await availableLM()){
  try{
  const text=await roleLM('Answer briefly from the first passage only. End with its bracketed numeric ID. No other sources.',{question:q,evidence:rows.map(({id,text})=>({id,text}))})
  const suffix='['+top.id+']',body=text.slice(0,-suffix.length)
@@ -68,7 +68,7 @@ async function ask(){
  }catch(e){if(v===version)out.textContent=e.message}
 }
 el('askDoc').onclick=ask
-availableLM().then(b=>el('model').textContent=b?'On-device generation enabled. Check claims against the source.':'Exact quotes enabled. Generation requires an installed browser LanguageModel.')
+Promise.race([availableLM(),new Promise(r=>setTimeout(()=>r(false),4000))]).then(b=>{el('generate').disabled=!b;el('model').textContent=b?'On-device generation available. Check claims against the source.':'Exact quotes enabled. Generation requires an installed browser LanguageModel.'})
 function replace(s,name){
  if(!s.trim()||s.length>50000)throw Error('Use selectable text up to 50,000 characters.')
  invalidate();el('source').value=s;origin=name;note(name+' · '+s.length+' characters')
