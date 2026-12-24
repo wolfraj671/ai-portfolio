@@ -5,9 +5,10 @@ import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 const db = new DatabaseSync(':memory:')
 db.exec(readFileSync('0000_totals.sql','utf8'))
+db.exec(readFileSync('0001_inbox.sql','utf8'))
 const DB = {prepare(sql){
   const stmt=db.prepare(sql)
-  return {bind:key=>({run:()=>stmt.run(key)}),all:()=>({results:stmt.all()})}
+  function bind(...args){return {bind,run(){let r=stmt.run(...args);return {...r,meta:r}},first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)})}}return bind()
 }}
 const {default:worker}=await import(pathToFileURL(process.argv[2]||'../worker/index.js'))
 const run=(path,data)=>worker.fetch(new Request('https://example.org'+path,data?{
@@ -32,4 +33,28 @@ test('all pages, downloads and worker assets',async()=>{
     assert.equal(response.status,200,p)
     assert.ok((await response.arrayBuffer()).byteLength>900,p)
   }
+})
+test('FlowPilot isolates queues, deduplicates retries and makes decisions final',async()=>{
+ const call=(action,key='a'.repeat(64),event='test',question='How long is the free trial on Pro?')=>worker.fetch(new Request('https://example.org/api/flow',{method:'POST',headers:{'Content-Type':'application/json','X-Flow-Key':key},body:JSON.stringify({action,event,question,plan:'Pro'})}),{DB})
+ assert.equal((await call('list','bad')).status,401)
+ assert.equal((await call('receive')).status,201)
+ assert.equal((await (await call('receive')).json()).duplicate,true)
+ assert.deepEqual(await (await call('list','f'.repeat(64))).json(),[])
+ assert.equal((await call('approved')).status,200)
+ assert.equal((await call('rejected')).status,409)
+ assert.match((await (await call('receive',undefined,'two','How long is the trial on Plus?')).json()).topic,/manual/)
+ assert.equal((await call('rejected',undefined,'two')).status,200)
+ db.exec('UPDATE flow_events SET created=0')
+ assert.deepEqual(await (await call('list')).json(),[])
+})
+test('GridPulse ignores missing prices, blocks stale recommendations and avoids lookahead',async()=>{
+ const {metrics}=await import('./gridpulse.js')
+ const h=3600000,a=Array.from({length:18},(_,i)=>[i*h,10])
+ a.push([18*h,90],[19*h,null],[20*h,-5])
+ const r=metrics(a,18*h)
+ assert.equal(r.spike,true)
+ assert.equal(r.best[1],-5)
+ assert.equal(r.forecast[0][1],10)
+ assert.equal(metrics(a,24*h).best,undefined)
+ assert.equal(metrics([],0),null)
 })

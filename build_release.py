@@ -28,4 +28,4 @@ for p in files+part+list(root.glob('*.zip')):
 source='const assets='+json.dumps(assets,separators=(',',':'))+';\n'
 for name in ['data','router','engine']:
     source+=(root/'relay'/(name+'.js')).read_text().split("if(typeof module")[0]+'\n'
-(destination/'index.js').write_text(source+(root/'service.mjs').read_text())
+(destination/'index.js').write_text(source+(root/'endpoints.js').read_text().split('if(typeof module')[0]+(root/'service.mjs').read_text())

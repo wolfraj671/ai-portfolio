@@ -1,3 +1,41 @@
+async function flow(body,db,request){
+  // Each browser creates its own workspace capability. Keep it out of URLs and the database.
+  const key=request.headers.get('X-Flow-Key')||''
+  if(!/^[a-f0-9]{64}$/.test(key))return json({error:'Workspace key required'},401)
+  const space=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),x=>x.toString(16).padStart(2,'0')).join('')
+  const now=Date.now(),cut=now-86400000
+  const sql=(q,...args)=>db.prepare(q).bind(...args)
+  const {action,event,question,plan}=body
+  await sql('DELETE FROM flow_events WHERE created < ?',cut).run()
+  if(action==='list')return json((await sql('SELECT event,created,topic,state,draft FROM flow_events WHERE space=? ORDER BY created DESC LIMIT 50',space).all()).results)
+  if(!/^[a-zA-Z0-9_-]{1,60}$/.test(event||'')||typeof event!=='string')return json({error:'Invalid event ID'},422)
+  if(action==='receive'){
+    if(typeof question!=='string'||!question.trim()||question.length>300||!['Basic','Pro'].includes(plan))return json({error:'Use Basic or Pro and 1–300 characters.'},422)
+    const result=relay.run(question,plan)
+    const known=result.status==='answer'
+    const draft=known?'Thanks for asking. '+result.reason+' ['+result.refs[0].id+']':'Thanks for reaching out. Could you confirm your plan and the specific policy you need help with?'
+    const topic=plan+' / '+(known?result.intent[0].topic:'manual review')
+    const row=await sql("INSERT OR IGNORE INTO flow_events(space,event,created,topic,state,draft) SELECT ?,?,?,?,'pending',? WHERE (SELECT COUNT(*) FROM flow_events WHERE space=?) < 50",space,event,now,topic,draft,space).run()
+    if(!row.meta.changes){
+      const existing=await sql('SELECT state FROM flow_events WHERE space=? AND event=?',space,event).first()
+      return existing?json({event,duplicate:true,state:existing.state}):json({error:'50 events per workspace per day.'},429)
+    }
+    return json({event,topic,draft,state:'pending',reason:result.reason},201)
+  }
+  if(!['approved','rejected'].includes(action))return json({error:'Invalid action'},422)
+  const updated=await sql("UPDATE flow_events SET state=? WHERE space=? AND event=? AND state='pending'",action,space,event).run()
+  return updated.meta.changes?json({event,state:action}):json({error:'Already decided or expired. Refresh the inbox.'},409)
+}
+async function energy(name){
+  const urls=providers()
+  if(!Object.hasOwn(urls,name))return json({error:'Unknown feed'},404)
+  try{
+    const r=await fetch(urls[name],{signal:AbortSignal.timeout(10500),cf:{cacheTtl:600,cacheEverything:true}})
+    if(!r.ok)return json({error:'Provider returned '+r.status},502)
+    const data=await r.json()
+    return Response.json(data,{headers:{'Cache-Control':'public,max-age=300'}})
+  }catch{return json({error:'Feed unavailable'},503)}
+}
 // The release builder injects the same engine, training export and policy data used by the browser.
 const relay = createEngine(KB, docs, router)
 const json = (body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
@@ -13,7 +51,7 @@ async function api(request,env,route){
     const rows=await env.DB.prepare('SELECT metric,total FROM relay_counts').all()
     return json(Object.fromEntries(rows.results.map(r=>[r.metric,r.total])))
   }
-  if(!['/api/answer','/api/feedback'].includes(route))return json({error:'Not found'},404)
+  if(!['/api/answer','/api/feedback','/api/flow'].includes(route))return json({error:'Not found'},404)
   if(request.method!=='POST')return json({error:'POST required'},405)
   if(request.headers.get('Origin') && request.headers.get('Origin')!==new URL(request.url).origin)return json({error:'Same origin required'},403)
   if(request.headers.get('Content-Type')?.split(';')[0]!=='application/json')return json({error:'Expected JSON'},415)
@@ -34,6 +72,7 @@ async function api(request,env,route){
     body=JSON.parse(text+decoder.decode())
     if(!body || typeof body!=='object')throw Error()
   }catch{return json({error:'Invalid JSON'},400)}
+  if(route==='/api/flow')return flow(body,env.DB,request)
   if(route==='/api/feedback'){
     if(!['helpful','unclear','wrong'].includes(body.vote))return json({error:'Unknown rating'},422)
     await count(env.DB,body.vote)
@@ -49,6 +88,7 @@ async function api(request,env,route){
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname
+    if(path.startsWith('/api/energy/') && request.method==='GET')return energy(path.slice(12))
     if(path.startsWith('/api/')){
       try{return await api(request,env,path)}catch{return json({error:'Service temporarily unavailable'},503)}
     }
