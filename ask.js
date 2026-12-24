@@ -18,7 +18,7 @@ let previous='',turn=0
 function reply(txt){return node('p',txt,historyBox)}
 function cite(i){const [title,url,body]=notes[i],a=node('a','',historyBox);a.href=url;a.className='found';node('b',title,a);node('p',body,a)}
 function resetChat(){turn++;previous='';historyBox.replaceChildren();search.value='';send.disabled=false;search.focus()}
-notes.push(['Helios AI','#experience','I worked on AI automation workflows using n8n at Helios AI from February to September 2025.','n8n automation employer experience career'])
+notes.push(['Helios AI','#experience','At Helios AI, I ran backend workflows in n8n from February to September 2025. The loops passed AI results to the next step so the team could process successive items without starting each one manually.','n8n automation employer experience career'])
 const tech={'n8n':12,'AI automation':12,'Python':2,'OpenAI':2,'SQLite':2,'JavaScript':9,'Java':9,'Git':9,'Jira':9,'Intercom':1,'QA':1,'Testing':1,'Cloudflare':9,'machine learning':3,'neural network':4,'German':5,'English':5,'HubSpot':9,'retrieval':10,'scikit-learn':4,'HTML':3,'CSS':3,'React':-1,'Docker':11,'Kubernetes':-1,'PyTorch':-1,'LangChain':-1,'AWS':-1,'Azure':-1,'FastAPI':11,'MCP':-1,'PostgreSQL':-1,'TensorFlow':-1,'LLM':-1,'RAG':-1,'SQL':-1,'TypeScript':-1}
 function compare(q){
  const keys=Object.keys(tech).filter(k=>new RegExp('(^|[^a-z])'+k.trim()+'([^a-z]|$)','i').test(q))
