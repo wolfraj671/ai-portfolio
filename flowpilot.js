@@ -33,7 +33,7 @@ async function list(){
   const rows=await request({action:'list'})
   const target=get('inbox')
   target.replaceChildren()
-  get('count').textContent=rows.length+' records · '+rows.filter(r=>r.state==='pending').length+' awaiting review'
+  get('count').textContent=rows.length+(rows.length===1?' record':' records')+' · '+rows.filter(r=>r.state==='pending').length+' awaiting review'
   if(!rows.length)target.textContent='Process a question to create the first record.'
   for(const r of rows){
     const card=document.createElement('article')

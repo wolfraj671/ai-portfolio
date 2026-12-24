@@ -58,3 +58,9 @@ test('GridPulse ignores missing prices, blocks stale recommendations and avoids 
  assert.equal(metrics(a,24*h).best,undefined)
  assert.equal(metrics([],0),null)
 })
+test('GridPulse renders the actual browser Map with a saved German market feed',async()=>{
+ const {metrics}=await import('./gridpulse.js')
+ const market=JSON.parse(readFileSync('grid-cache.json','utf8')).market.data.data
+ const series=new Map(market.map(d=>[d.start_timestamp,d.marketprice]))
+ assert.equal(metrics(series,market[0].start_timestamp).ref[1],market[0].marketprice)
+})

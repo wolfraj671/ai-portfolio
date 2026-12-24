@@ -1,6 +1,6 @@
 const hour=3600000,mean=a=>a.reduce((s,n)=>s+n,0)/a.length
 function metrics(series,now){
- const sorted=[...new Map(series.filter(([t,p])=>Number.isFinite(t)&&Number.isFinite(p))).entries()].sort((a,b)=>a[0]-b[0])
+ const sorted=[...new Map(Array.from(series).filter(([t,p])=>Number.isFinite(t)&&Number.isFinite(p))).entries()].sort((a,b)=>a[0]-b[0])
  if(!sorted.length)return null
  const current=sorted.find(([t])=>t<=now&&now<t+hour)
  const previous=sorted.filter(([t])=>t+hour<=now)
@@ -18,7 +18,7 @@ function metrics(series,now){
  const past=previous.slice(-3)
  if(past.length===3&&past[2][0]-past[0][0]===2*hour){
  const a=past.map(x=>x[1])
- for(let i=1;i<=6;i++){a.push(mean(a.slice(-3)));forecast.push([past[2][0]+hour*i,a.at(-1)])}
+ for(let i=1;i<=7;i++){a.push(mean(a.slice(-3)));if(i>1)forecast.push([past[2][0]+hour*i,a.at(-1)])}
  }
  return {sorted,current,ref,best,spike,forecast,errors,history}
 }
@@ -58,7 +58,7 @@ if(typeof document!=='undefined'){
  plot.append(bar)
  })
  plot.setAttribute('aria-label','Last '+a.length+' published hourly prices from €'+min.toFixed(2)+' to €'+Math.max(...values).toFixed(2)+' per MWh. Lowest in mint.')
- set('forecast',forecast.length?(!current||forecast[0][0]!==ref[0]?'Historical baseline':'Model baseline')+' · €/MWh\n'+forecast.map(point).join('\n')+(errors.length?'\nOne-hour mean absolute error · €'+mean(errors).toFixed(2)+' / MWh across '+errors.length+' steps':''):'Insufficient adjacent hours.')
+ set('forecast',forecast.length?(!current||forecast[0][0]!==ref[0]+hour?'Historical baseline':'Model baseline')+' · €/MWh\n'+forecast.map(point).join('\n')+(errors.length?'\nOne-hour mean absolute error · €'+mean(errors).toFixed(2)+' / MWh across '+errors.length+' steps':''):'Insufficient adjacent hours.')
  set('anomaly',history.length<12?'Insufficient anomaly history':(spike?'Unusual price':'Within two standard deviations')+' · compared with '+history.length+' prior observations.')
  }
  function apply(g){
