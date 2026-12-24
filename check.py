@@ -28,7 +28,7 @@ for p,page in pages.items():
         if loc.scheme or loc.path=='/api/health':continue
         target=(p.parent/loc.path).resolve() if loc.path else p
         if target.is_dir():target=target/'index.html'
-        if target.suffix=='.zip' and not target.exists():continue
+        if target.suffix=='.zip' and target.name=='lab-source.zip' and not target.exists():continue
         assert target.exists(),(p,url)
         if loc.fragment and loc.fragment not in ['miss','offline','groundtruth','atlas','factorymind']:
             assert loc.fragment in pages[target].ids,(p,url)

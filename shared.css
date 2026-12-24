@@ -19,3 +19,4 @@
 .results{grid-template-columns:1fr 1fr}.results strong{font:600 36px Arial;color:#b9afff}
 @media(max-width:740px){.flow,.results{grid-template-columns:1fr}.flow li:not(:last-child):after{content:'↓';top:auto;bottom:-24px;right:50%}.tail{flex-wrap:wrap}.paper,.bench,.paper p{overflow-wrap:anywhere}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*:before,*:after{transition:none!important;animation:none!important}}
+main p a,main .where a,.paper p a,#source a.text,section p a.text{ text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px }
