@@ -42,6 +42,11 @@ function createEngine(KB,docs,model){
    const base={baseline,sorted,intent,question,plan}
    const hold=(reason,refs=[])=>({...base,status:'review',reason,refs})
    const terms=words(question)
+   // Profile data and ticket lifecycle are not in the policy index.
+   if(/\b(left|used|remaining|occupied|yesterday|consumed|unused|spent|balance|currently|already|available now|so far|last week|logged in|my account|this month)\b/i.test(question))return hold('That requires live account data. A plan allowance cannot tell you current usage.')
+   if(/\b(resolve|resolved|resolution|fix|restart|renew|reset|reopen|times|reapply|repeat)\b/i.test(question))return hold('This asks about a separate process. The numeric policy does not cover it.')
+   if(terms.includes(plan==='Basic'?'pro':'basic'))return hold('The question and selected plan disagree. Choose one plan.')
+   if(terms.some(t=>['refund','refunds','cost','price','pricing','payment','discount','cancel','cancellation','tax','billing','invoice','encryption','why','where','unlimited','extend','extension','increase','buy','upgrade','extra'].includes(t)))return hold('This question goes beyond the supported numeric policies.')
    // Plan names are a closed vocabulary. Never infer an unknown tier from the dropdown.
    const normalized=question.normalize('NFKC').toLowerCase().replace(/['’]s\b/g,'')
    const tokens=normalized.match(/[\p{L}\p{N}+]+/gu)||[]
@@ -57,11 +62,6 @@ function createEngine(KB,docs,model){
    }
    if(/\b(?:on|for|under|with)\s+(?:the\s+)?[\p{L}\p{N}+-]+\s*[?.!]*$/u.test(normalized) &&
       ![selected,'files','me','us','teams','users','storage','support','attachments','free','evaluation','trial','deletion','uploads'].includes(tokens.at(-1)))return stop()
-   // Profile data and ticket lifecycle are not in the policy index.
-   if(/\b(left|used|remaining|occupied|yesterday|consumed|unused|spent|balance|currently|already|available now|so far|last week|logged in|my account|this month)\b/i.test(question))return hold('That requires live account data. A plan allowance cannot tell you current usage.')
-   if(/\b(resolve|resolved|resolution|fix|restart|renew|reset|reopen|times|reapply|repeat)\b/i.test(question))return hold('This asks about a separate process. The numeric policy does not cover it.')
-   if(terms.includes(plan==='Basic'?'pro':'basic'))return hold('The question and selected plan disagree. Choose one plan.')
-   if(terms.some(t=>['refund','refunds','cost','price','pricing','payment','discount','cancel','cancellation','tax','billing','invoice','encryption','why','where','unlimited','extend','extension','increase','buy','upgrade','extra'].includes(t)))return hold('This question goes beyond the supported numeric policies.')
    if(terms.some(t=>['and','versus','vs','or'].includes(t)))return hold('Ask about one policy at a time.')
    const anchors={trial:'trial evaluation evaluate try',storage:'storage quota space gigabytes',seats:'seats seat teammates team people collaborators users staff invite',history:'versions version revision revisions history',trash:'recycle trash deleted deletion',upload:'upload attachment attachments megabytes',support:'reply response support ticket',sessions:'idle inactivity logout timeout session'}
    const related=Object.keys(anchors).filter(k=>anchors[k].split(' ').some(t=>terms.includes(t)))
