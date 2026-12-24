@@ -1,6 +1,6 @@
 # Relay · support evidence lab
 
-This AI-assisted portfolio demo uses fictional help-center records. Open index.html directly to run it offline. data.js contains the training phrases and policies. router.js is the exported model. engine.js shares one inference path between the browser and the API. Read BUILD.md for the brief.
+This portfolio demo uses fictional help-center records. Open index.html directly to run it offline. data.js contains the training phrases and policies. router.js is the exported model. engine.js shares one inference path between the browser and the API. Read BUILD.md for the brief.
 
 ## Run locally
 
