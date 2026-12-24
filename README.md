@@ -1,17 +1,3 @@
-# Applied AI portfolio
-[Explore the live site](https://ali-hassan-ai.wolfdutch671.chatgpt.site/) · [Engineering journal](https://ali-hassan-ai.wolfdutch671.chatgpt.site/journal.html) · [Learning guide](https://ali-hassan-ai.wolfdutch671.chatgpt.site/guide.html)
-
-| Project | Source | Test or limitation |
-| --- | --- | --- |
-| [Relay](https://ali-hassan-ai.wolfdutch671.chatgpt.site/relay/) | [Support routing](https://github.com/wolfraj671/relay) | Fictional policies and two development sets |
-| [Ink](https://ali-hassan-ai.wolfdutch671.chatgpt.site/lab.html?ink) and [HELIOS](https://ali-hassan-ai.wolfdutch671.chatgpt.site/lab.html?helios) | [Neural Lab](https://github.com/wolfraj671/neural-lab) | Python and JS class agreement across 840 rows |
-| [Atlas](https://ali-hassan-ai.wolfdutch671.chatgpt.site/research.html) | [Evidence review](https://github.com/wolfraj671/atlas-evidence) | Unit comparisons need human interpretation |
-| [Castle](https://ali-hassan-ai.wolfdutch671.chatgpt.site/#castle) | [Callback handoff](castle.js) | Text simulation only. No live calls or booking |
-| [FactoryMind](https://ali-hassan-ai.wolfdutch671.chatgpt.site/#factorymind) | [Nearest neighbours](factorymind.js) | 12 simulated reference points |
-| [GroundTruth](https://ali-hassan-ai.wolfdutch671.chatgpt.site/#groundtruth) | [Claim checks](groundtruth.js) | Exact numbers in structured fields |
-
-For a complete release including Relay, unpack [lab-source.zip](lab-source.zip) into an empty folder. Run the commands below there. The site uses static HTML, CSS and JavaScript. Python is used for model training and the optional Relay API.
-
 # Ali Hassan | Applied AI experiments
 
 AI-assisted learning project. Use Python 3.12 and Node 20 or later.
@@ -40,3 +26,9 @@ Start at index.html via the local server. journal.html shows the before and afte
 
 ## Regression checks
 Install the packages listed in requirements.txt and relay/requirements.txt, then run python check.py with Node 22 or 24 available. The script validates internal HTML links, syntax, the exported neural model samples, both Relay reports and the local API suite. The main ZIP omits itself. The project prompt is portfolio-brief.md.
+
+## Release and evaluation
+
+The portfolio repository is the source of truth. Run python build_release.py ../worker from the directory with index.html to regenerate the two download archives and Worker module. Deploy the generated index.js as an ES module with a DB binding and apply 0000_totals.sql first. Only the aggregate counters use SQL. GET /api/health is a read-only probe. POST /api/answer expects a JSON question and plan. POST /api/feedback accepts a vote of helpful, unclear or wrong. Counts represent requests and may include repeats.
+
+Reproduce the separate BANKING77 comparison with Python 3.12 and the packages in requirements.txt. Clone https://github.com/PolyAI-LDN/task-specific-datasets at 57ec275d8078af65b7731c2a98be812d844a6d6b and run python benchmark.py /path/to/banking_data. See studies.html for results and limitations. Dataset by PolyAI, Casanueva et al., Efficient Intent Detection with Dual Sentence Encoders (2020), https://arxiv.org/abs/2003.04807, CC BY 4.0. No banking records are distributed here.

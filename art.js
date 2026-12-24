@@ -20,10 +20,11 @@ function draw(){
  ctx.fillRect(W*.52+X*sz,H*.48+(Y*.85-z*.53)*sz,dot,dot)
  }}
 function resize(){let d=Math.min(devicePixelRatio,1.8);canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;draw()}
-build();new ResizeObserver(resize).observe(canvas)
+new ResizeObserver(resize).observe(canvas)
 let last=0
-function animate(now){if(paused||!visible||!artwork)return;if(now-last>48){angle+=.004;draw();last=now}requestAnimationFrame(animate)}
-function control(){pauseBtn.textContent=paused?'▷':'Ⅱ';pauseBtn.setAttribute('aria-label',paused?'Play animation':'Pause animation');if(!paused)requestAnimationFrame(animate)}
+function animate(now){if(paused||!visible||!artwork)return;if(now-last>48){angle+=.004;draw();last=now}frame=requestAnimationFrame(animate)}
+let frame
+function control(){cancelAnimationFrame(frame);pauseBtn.textContent=paused?'▷':'Ⅱ';pauseBtn.setAttribute('aria-label',paused?'Play animation':'Pause animation');if(!paused)frame=requestAnimationFrame(animate)}
 pauseBtn.onclick=()=>{paused=!paused;control()}
 let artwork=0
 document.querySelector('#shape').onclick=()=>{
@@ -31,6 +32,6 @@ document.querySelector('#shape').onclick=()=>{
  document.querySelector('figure').classList.toggle('geometry',artwork>0)
  document.querySelector('#fig').textContent=['Change artwork','Particle knot','Wave ring'][artwork]
  mode=artwork===2?1:0
- build();draw();control()
+ if(artwork){build();draw()}control()
 }
 new IntersectionObserver(([e])=>{visible=e.isIntersecting;control()}).observe(canvas)

@@ -11,3 +11,11 @@
 @media(max-width:720px){.hero .copy p{max-width:100%}.hero{padding:38px 0 0}.hero .actions button,.hero .actions a{font-size:15px}.hero .status{font-size:14px}.hero h1{font-size:15vw}.copy .where{margin-top:16px}.paper{padding:30px 0}#notebook{grid-template-columns:1fr;gap:32px}.tail{gap:14px;font-size:14px}.tail a:first-child{width:100%}.stats div{font-size:13px}.stats b{font-size:22px}.paper h2{font-size:33px}.trial .answers button{font-size:14px;padding:9px 11px}.spot>div{padding:20px}.spot small{font-size:12px}.paper .subnav{gap:9px}.paper .subnav button{padding:0 11px}.bench .row button{padding:8px 10px}.sitehead .brand{letter-spacing:-.6px}.copy .where a{white-space:nowrap}}
 @media(max-width:370px){.sitehead .get{display:none}.sitehead .links.open{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr}.hero .actions{flex-wrap:wrap}}
 @media print{.sitehead,.tail,.skip,.paper .subnav{display:none!important}.paper{padding:0}.paper h1{font-size:24pt;margin:0 0 4pt}.paper h3{font-size:14pt;margin:9pt 0 3pt}.paper p{font-size:10pt;line-height:1.32}.paper b{font-size:10pt}.paper a{color:#141414}}
+.studies section{border-top:1px solid var(--line);margin:38px 0;padding-top:36px}
+.studies p a,.studies section>a{text-decoration:underline;text-underline-offset:4px;color:#c7c0ff}
+.flow,.results{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;padding:0;list-style:none;margin:26px 0}
+.flow li,.results div{position:relative;padding:16px;border:1px solid #474161;background:#171627;border-radius:14px;display:grid;align-content:center;color:#e5e3fc}
+.flow li:not(:last-child):after{position:absolute;content:'→';right:-21px;top:calc(50% - 13px);color:#bfafff}
+.results{grid-template-columns:1fr 1fr}.results strong{font:600 36px Arial;color:#b9afff}
+@media(max-width:740px){.flow,.results{grid-template-columns:1fr}.flow li:not(:last-child):after{content:'↓';top:auto;bottom:-24px;right:50%}.tail{flex-wrap:wrap}.paper,.bench,.paper p{overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*:before,*:after{transition:none!important;animation:none!important}}

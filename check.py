@@ -25,10 +25,10 @@ for p in Path('.').rglob('*.html'):
 for p,page in pages.items():
     for url in page.urls:
         loc=urlsplit(url)
-        if loc.scheme:continue
+        if loc.scheme or loc.path=='/api/health':continue
         target=(p.parent/loc.path).resolve() if loc.path else p
         if target.is_dir():target=target/'index.html'
-        if target.suffix=='.zip':continue
+        if target.suffix=='.zip' and not target.exists():continue
         assert target.exists(),(p,url)
         if loc.fragment and loc.fragment not in ['miss','offline','groundtruth','atlas','factorymind']:
             assert loc.fragment in pages[target].ids,(p,url)
@@ -44,3 +44,4 @@ for command,report in [('eval','report'),('challenge','challenge-report')]:
 sp.run([sys.executable,'-B','-m','unittest','-q'],cwd='relay',check=True)
 sp.run(['node','--test','test_atlas.js','test_castle.js'],check=True)
 sp.run([sys.executable,'parity.py'],check=True)
+sp.run(['node','--test','relay/search.test.js'],check=True)

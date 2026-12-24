@@ -12,7 +12,7 @@ const notes=[
 notes.push(['Technical scope','guide.html','The models run in the browser. HELIOS uses synthetic data. The demos do not establish production ML experience.','limitations gaps weaknesses production limitations risks'],
  ['Tools','cv.html','The CV includes Java coursework, Python, Git, Jira, Intercom, SQLite, HubSpot integrations and Cloudflare Workers.','stack skills tools javascript'],
  ['Atlas','research.html','Atlas ranks supplied excerpts, checks numeric conflicts and builds an evidence brief with source references.','research retrieval agents'])
-notes.push(['Relay','relay/','Relay uses a trained topic classifier, version checks and cited answers. It includes a local FastAPI adapter, unit tests and a Dockerfile. The hosted demo runs in JavaScript.','Python retrieval scikit-learn automation evaluation support'])
+notes.push(['Relay','relay/','Relay uses a trained topic classifier, version checks and cited answers. It includes a local FastAPI adapter, unit tests and a Dockerfile. The default demo runs locally. The optional Worker endpoint runs the same model on the server.','Python retrieval scikit-learn automation evaluation support'])
 const historyBox=document.querySelector('#matches'),form=document.querySelector('#question'),send=form.querySelector('button')
 let previous='',turn=0
 function reply(txt){return node('p',txt,historyBox)}
