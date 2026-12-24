@@ -47,9 +47,17 @@ jobs:
             for(const width of [375,1280]){
               const page=await browser.newPage({viewport:{width,height:812}, reducedMotion:'reduce'});
               page.on('pageerror',e=>{failed=true;console.error(e.message)});
-              for(const path of ['','relay/','lab.html?ink','lab.html?helios','research.html','studies.html','cv.html','de.html','guide.html','journal.html']){
+              for(const path of ['','relay/','lab.html?ink','lab.html?helios','research.html','studies.html','cv.html','de.html','guide.html','journal.html','intelligence.html','gridpulse.html','flowpilot.html']){
                 await page.goto('http://127.0.0.1:8181/'+path);
                 await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+                if(path==='gridpulse.html')await page.locator('#plot rect').first().waitFor({timeout:5000});
+                if(path==='intelligence.html'){
+                  await page.locator('#askDoc').click();
+                  await page.getByText('Pro customers have a free trial of 14 days. [1]',{exact:true}).waitFor({timeout:5000});
+                  await page.locator('#unknown').click();
+                  await page.locator('#askDoc').click();
+                  await page.getByText(/No reliable match/).waitFor({timeout:5000});
+                }
                 const info=await page.evaluate(async()=>{
                   const nav=performance.getEntriesByType('navigation')[0];
                   const result=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});
@@ -59,6 +67,7 @@ jobs:
                 rows.push({width,path,...info});
                 if(info.overflow||info.issues.some(v=>['critical','serious'].includes(v[1])))failed=true;
                 if(width===375) {
+                  if(path==='intelligence.html')await page.goto('http://127.0.0.1:8181/'+path);
                   await page.keyboard.press('Tab');
                   if(!await page.locator('.skip:focus').count())failed=true;
                   await page.locator('button.menu').click({timeout:3000});
