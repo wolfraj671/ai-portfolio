@@ -52,10 +52,11 @@ jobs:
                 await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
                 if(path==='gridpulse.html')await page.locator('#plot rect').first().waitFor({timeout:5000});
                 if(path==='intelligence.html'){
-                  await page.locator('#askDoc').click();
+                  await page.locator('#askDoc').press('Enter');
+                  console.log('Retrieval:',await page.locator('#answer').textContent());
                   await page.getByText('Pro customers have a free trial of 14 days. [1]',{exact:true}).waitFor({timeout:5000});
-                  await page.locator('#unknown').click();
-                  await page.locator('#askDoc').click();
+                  await page.locator('#unknown').press('Enter');
+                  await page.locator('#askDoc').press('Enter');
                   await page.getByText(/No reliable match/).waitFor({timeout:5000});
                 }
                 const info=await page.evaluate(async()=>{
