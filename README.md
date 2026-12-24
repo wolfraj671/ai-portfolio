@@ -1,6 +1,6 @@
 # Ali Hassan | Applied AI experiments
 
-AI-assisted learning project. Use Python 3.12 and Node 22 or 24.
+Use Python 3.12 and Node 22 or 24.
 In this folder run these commands individually.
 
     python -m venv .venv
@@ -40,3 +40,7 @@ Reproduce the separate BANKING77 comparison with Python 3.12 and the packages in
 - [GridPulse](https://ali-hassan-ai.wolfdutch671.chatgpt.site/gridpulse.html) displays German wholesale prices, wind and solar generation when available and five regional forecasts. Grid data lives on the grid-data branch. Historical examples remain labelled when feeds fail. The recursive three-hour moving average is a baseline. Its rolling error is one step ahead. Data from aWATTar, SMARD (Bundesnetzagentur), Energy-Charts (Fraunhofer ISE) and Open-Meteo. Source attribution on dashboard.
 
 Run python build_release.py ../worker and node service.test.mjs with Node 24. Both SQL files are required for new D1 installations. Static preview alone cannot serve the queue.
+
+## Development notes
+
+AI assistance was used to design, implement, document and test these portfolio projects. They are independent demonstrations. The experience section describes work for employers separately.

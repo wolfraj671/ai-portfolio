@@ -3,10 +3,10 @@ const notes=[
  ['CV & availability','cv.html','I’m seeking a working student role for 15–20 hours weekly, remote or near Frankfurt. I’m based in Aschaffenburg, Germany.','hours hire job location resume hiring available'],
  ['Mailbutler','#experience','In 2026 I tested email workflows across Apple Mail, Outlook and Gmail and migrated around 100 English support articles to Intercom.','qa experience work software testing career support'],
  ['Castle','#castle','I used Python, SQLite and OpenAI Realtime to turn spoken responses into structured records. I tested incomplete answers and human handoff.','voice ai agent api'],
- ['HELIOS','lab.html?helios','This Python model classifies synthetic motor readings. You can compare heat and vibration faults or disable a sensor.','industrial machine learning neural network projects'],
+ ['HELIOS motor simulation','lab.html?helios','This Python model classifies synthetic motor readings. You can compare heat and vibration faults or disable a sensor.','industrial machine learning neural network projects'],
  ['Ink / 08','lab.html?ink','A Python neural network classified 354 of 360 held-out digit images correctly. Its six errors are available to replay.','vision metrics machine learning mistakes projects'],
  ['Education & languages','cv.html','I study Software Design International at TH Aschaffenburg. My languages are English C1, German A2 and native Urdu.','degree university studies speak language'],
- ['Learning guide','guide.html','The guide covers model evaluation, nearest neighbours and retrieval. The portfolio demos were developed with AI assistance.','skills learn code'],
+ ['Learning guide','guide.html','The guide covers model evaluation, nearest neighbours and retrieval.','skills learn code'],
  ['Get in touch','#contact','Email me or visit my LinkedIn profile.','contact connect'],
 ]
 notes.push(['Technical scope','guide.html','The models run in the browser. HELIOS uses synthetic data. The demos do not establish production ML experience.','limitations gaps weaknesses production limitations risks'],
@@ -18,7 +18,8 @@ let previous='',turn=0
 function reply(txt){return node('p',txt,historyBox)}
 function cite(i){const [title,url,body]=notes[i],a=node('a','',historyBox);a.href=url;a.className='found';node('b',title,a);node('p',body,a)}
 function resetChat(){turn++;previous='';historyBox.replaceChildren();search.value='';send.disabled=false;search.focus()}
-const tech={'Python':2,'OpenAI':2,'SQLite':2,'JavaScript':9,'Java':9,'Git':9,'Jira':9,'Intercom':1,'QA':1,'Testing':1,'Cloudflare':9,'machine learning':3,'neural network':4,'German':5,'English':5,'HubSpot':9,'retrieval':10,'scikit-learn':4,'HTML':3,'CSS':3,'React':-1,'Docker':11,'Kubernetes':-1,'PyTorch':-1,'LangChain':-1,'AWS':-1,'Azure':-1,'FastAPI':11,'MCP':-1,'PostgreSQL':-1,'TensorFlow':-1,'LLM':-1,'RAG':-1,'SQL':-1,'TypeScript':-1}
+notes.push(['Helios AI','#experience','I worked on AI automation workflows using n8n at Helios AI from February to September 2025.','n8n automation employer experience career'])
+const tech={'n8n':12,'AI automation':12,'Python':2,'OpenAI':2,'SQLite':2,'JavaScript':9,'Java':9,'Git':9,'Jira':9,'Intercom':1,'QA':1,'Testing':1,'Cloudflare':9,'machine learning':3,'neural network':4,'German':5,'English':5,'HubSpot':9,'retrieval':10,'scikit-learn':4,'HTML':3,'CSS':3,'React':-1,'Docker':11,'Kubernetes':-1,'PyTorch':-1,'LangChain':-1,'AWS':-1,'Azure':-1,'FastAPI':11,'MCP':-1,'PostgreSQL':-1,'TensorFlow':-1,'LLM':-1,'RAG':-1,'SQL':-1,'TypeScript':-1}
 function compare(q){
  const keys=Object.keys(tech).filter(k=>new RegExp('(^|[^a-z])'+k.trim()+'([^a-z]|$)','i').test(q))
  if(!keys.length){reply('No recognized skills. Try Python, QA or Docker.');return}
