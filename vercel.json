@@ -1,0 +1,53 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node --check api/bridge.mjs && node verify.js && mkdir -p dist && cp -R relay dist/ && find . -maxdepth 1 -type f ! -name '.*' ! -name vercel.json -exec cp {} dist/ \\; && test -s dist/index.html && test -s dist/Ali_Hassan_AI_CV.pdf && test -s dist/lab-source.zip && test -s dist/relay-source.zip",
+  "outputDirectory": "dist",
+  "git": {
+    "deploymentEnabled": {
+      "grid-data": false
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/energy/:feed",
+      "destination": "/api/bridge?route=energy/:feed"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/bridge?route=health"
+    },
+    {
+      "source": "/api/stats",
+      "destination": "/api/bridge?route=stats"
+    },
+    {
+      "source": "/api/flow",
+      "destination": "/api/bridge?route=flow"
+    },
+    {
+      "source": "/api/feedback",
+      "destination": "/api/bridge?route=feedback"
+    },
+    {
+      "source": "/api/answer",
+      "destination": "/api/bridge?route=answer"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}
