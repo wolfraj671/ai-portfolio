@@ -20,12 +20,14 @@ with zipfile.ZipFile(root/'relay-source.zip','w',zipfile.ZIP_DEFLATED) as z:
         else:z.write(p,p.name)
     for p in (root/'relay/.github/workflows').glob('*.yml'):z.write(p,p.relative_to(root/'relay'))
 with zipfile.ZipFile(root/'lab-source.zip','w',zipfile.ZIP_DEFLATED) as z:
-    for p in sorted(files+part+[root/'relay-source.zip']):z.write(p,p.relative_to(root))
+    for p in sorted(files+part+[root/'relay-source.zip',root/'Dockerfile']):
+        if p.suffix!='.pdf':z.write(p,p.relative_to(root))
 assets={}
 for p in files+part+list(root.glob('*.zip')):
     if p.suffix[1:] in types:
         assets['/'+str(p.relative_to(root))]=[types[p.suffix[1:]],base64.b64encode(p.read_bytes()).decode()]
 source='const assets='+json.dumps(assets,separators=(',',':'))+';\n'
+source+='const issueRadar = (()=>{\n'+(root/'radar.mjs').read_text().replace('export ','')+'\nreturn radarRequest})()\n'
 for name in ['data','router','engine']:
     source+=(root/'relay'/(name+'.js')).read_text().split("if(typeof module")[0]+'\n'
 (destination/'index.js').write_text(source+(root/'endpoints.js').read_text().split('if(typeof module')[0]+(root/'service.mjs').read_text())

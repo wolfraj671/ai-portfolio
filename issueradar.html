@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IssueRadar · Ali Hassan</title><link rel="stylesheet" href="style.css">
+<link rel="icon" href="identity.svg"><link rel="stylesheet" href="shared.css"><link rel="stylesheet" href="projects.css"><style>
+#radar{max-width:980px;margin:auto;padding:clamp(36px,6vw,86px) 0;overflow-wrap:anywhere}
+#radar h1{font-size:clamp(48px,9vw,104px);margin:18px 0}
+#radar h2{font-size:clamp(24px,3vw,34px);line-height:1.2;letter-spacing:-.04em}
+#radar p{font-size:17px;line-height:1.6;max-width:68ch;color:#c1c5d6}
+#radar small,#radar .labels{color:#92e7d0;font:14px/1.6 monospace}
+#radar a{text-decoration:underline;text-underline-offset:4px;color:#c2baff}
+#radar summary{cursor:pointer;padding:14px 0}
+#scan{margin:30px 0 16px}
+#scan div,.metrics{display:flex;gap:12px;margin:12px 0;flex-wrap:wrap}
+#repo{flex:1 1 330px;min-width:0;background:#11121e;border:1px solid #797b99;border-radius:14px;padding:17px;color:white;font-size:16px}
+#run{font-size:16px;background:#bfb5ff;color:#15112b;padding:16px 27px;border-radius:14px;cursor:pointer}
+#run:disabled{opacity:.7}
+#radar .metrics div{flex:1 1 130px;padding:18px;background:#191a29;border-radius:14px}
+.metrics strong{display:block;font-size:32px;margin-bottom:8px}
+#radar article{padding:26px 0;border-top:1px solid #39384d}
+#radar h3{margin:12px 0;font-size:23px}
+#radar .focus{margin:24px 0 42px;padding:26px;background:linear-gradient(125deg,#232046,#121726);border-radius:18px}
+#radar .warn{color:#ffcb98}
+#radar :focus-visible{outline:3px solid #99eedb;outline-offset:3px}
+</style></head><body><a href="#content" class="skip">Skip to content</a><header class="sitehead"><nav><a class="brand" href="index.html"><svg width="40" height="32" viewBox="0 0 42 32" fill="#b5acff" aria-hidden="true"><path d="M0 29 14 3h7L7 29zm12 0L26 3h7l-6 11h6l6-11h3v7L32 29h-7l5-9h-6l-5 9z"/></svg>Ali Hassan</a><div id="primary" class="links"><a href="./#work">Projects</a><a href="journal.html">Journal</a><a href="studies.html">Studies</a><a href="cv.html">CV</a><a href="de.html">DE</a></div><a class="get" href="mailto:y2k8254@gmail.com">Get in touch</a><button type="button" class="menu" aria-controls="primary" aria-expanded="false">Menu</button></nav></header><div id="content"></div><main id="radar"><small>GitHub triage / Read only</small>
+<h1>Issue<em>Radar</em></h1>
+<p>Find reports that might describe the same bug. Compare open issues with past discussions and the README before deciding what to investigate.</p>
+<form id="scan"><label for="repo">Public GitHub repository URL</label><div><input id="repo" required maxlength="170" value="https://github.com/pallets/flask" spellcheck="false"><button id="run">Analyze repository</button></div></form>
+<p id="status" role="status">Up to 10 open and 10 closed issues from the first 30 updated entries per state. Pull requests are skipped. Results may be cached for five minutes.</p>
+<div id="report"></div>
+<details><summary>How the analysis works</summary><p>GitHub provides public text, including up to three comments on each of three discussions. Workers AI embeds excerpts with BGE. A cosine score of 0.84 flags possible pairs. A language model can request evidence for one of the top three issues and choose a next step. Quotes are checked against retrieved text. No issues are edited.</p></details>
+<p><a href="https://github.com/wolfraj671/ai-portfolio/blob/main/radar.mjs">Agent source</a> · <a href="https://github.com/wolfraj671/ai-portfolio/blob/main/ISSUERADAR.md">Setup and evaluation</a></p></main>
+<script type="module" src="radar.js"></script><script src="shared.js"></script></body></html>

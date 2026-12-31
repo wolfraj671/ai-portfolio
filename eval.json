@@ -1,0 +1,16 @@
+[
+ ["reject","",false],
+ ["reject","https://github.com/fake/demo/issues/1",false],
+ ["reject","https://github.com/a/..",false],
+ ["reject","https://github.com.evil.org/a/b",false],
+ ["accept","https://github.com/pallets/flask","pallets/flask"],
+ ["accept","https://github.com/microsoft/TypeScript.git","microsoft/TypeScript"],
+ ["pair",[[1,0],[1,0]],true],
+ ["pair",[[1,0],[0.9,0.4]],true],
+ ["pair",[[1,0],[0.8,0.6]],false],
+ ["pair",[[1,0],[0,1]],false],
+ ["claim",{"number":7,"quote":"CSV upload fails","action":"reproduce"},true],
+ ["claim",{"number":7,"quote":"Fixed in release 2","action":"reproduce"},false],
+ ["claim",{"number":9,"quote":"CSV upload fails","action":"reproduce"},false],
+ ["claim",{"number":7,"quote":"CSV upload fails","action":"close"},false]
+]

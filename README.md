@@ -1,4 +1,10 @@
-# Ali Hassan | Applied AI experiments
+# Ali Hassan | Applied AI and automation
+
+[Portfolio](https://ali-hassan-ai.y2k8254.workers.dev/) · [IssueRadar demo](https://ali-hassan-ai.y2k8254.workers.dev/issueradar.html) · [Architecture, evaluation and setup](ISSUERADAR.md)
+
+Featured projects cover GitHub triage, support automation and energy data. Supporting demos cover document retrieval, synthetic motor faults and handwritten digits.
+
+## Neural network demos
 
 Use Python 3.12 and Node 22 or 24.
 In this folder run these commands individually.
@@ -19,10 +25,10 @@ Digit images adapted from E. Alpaydin and C. Kaynak, UCI Optical Recognition of 
 Try the exercises in guide.html. The downloaded copy omits the download archive itself.
 
 ## Recruiter and evidence tools
-Ask about Ali retrieves profile notes. Job comparison checks a fixed skill vocabulary. Atlas accepts pasted excerpts and ranks matching terms. Both support an optional installed LanguageModel API on compatible browsers. Without it, local matching and numeric comparisons still work. No API credentials are required. The 3D motor in motor.js visualizes simulated signals independently of the neural classifier.
+Ask about Ali retrieves profile notes. Job comparison checks a fixed skill vocabulary. The assistant supports an optional installed LanguageModel API on compatible browsers. Without it, local matching still work. No API credentials are required. The 3D motor in motor.js visualizes simulated signals independently of the neural classifier.
 
 ## Whole portfolio
-Start at index.html via the local server. journal.html shows the before and after results for the additional Relay questions. The assistant uses local profile notes. The optional language model depends on the visitor's browser. The browser never requires a cloud API key.
+Start at index.html via the local server. journal.html shows the before and after results for the additional Relay questions. The assistant uses local profile notes. The optional profile language model depends on the visitor's browser. The browser never requires a cloud API key.
 
 ## Regression checks
 Install the packages listed in requirements.txt and relay/requirements.txt, then run python check.py with Node 22 or 24 available. The script validates internal HTML links, syntax, the exported neural model samples, both Relay reports and the local API suite. The main ZIP omits itself. The project prompt is portfolio-brief.md.

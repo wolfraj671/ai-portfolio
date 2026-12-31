@@ -64,3 +64,14 @@ test('GridPulse renders the actual browser Map with a saved German market feed',
  const series=new Map(market.map(d=>[d.start_timestamp,d.marketprice]))
  assert.equal(metrics(series,market[0].start_timestamp).ref[1],market[0].marketprice)
 })
+
+import './radar.test.mjs'
+test('IssueRadar bundled dashboard and invalid input',async()=>{
+  assert.equal((await run('/issueradar.html')).status,200)
+  assert.equal((await run('/api/radar?url=bad')).status,400)
+})
+if(process.env.GITHUB_WORKFLOW==='Release checks and recovery' && !process.argv[2]){
+  test('IssueRadar desktop, mobile, type check and accessibility',async()=>{
+    await import('./radar-e2e.mjs')
+  })
+}

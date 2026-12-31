@@ -88,6 +88,7 @@ async function api(request,env,route){
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname
+    if(path==='/api/radar')return issueRadar(request,env)
     if(path.startsWith('/api/energy/') && request.method==='GET')return energy(path.slice(12))
     if(path.startsWith('/api/')){
       try{return await api(request,env,path)}catch{return json({error:'Service temporarily unavailable'},503)}
