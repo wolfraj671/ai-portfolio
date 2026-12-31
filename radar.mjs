@@ -8,14 +8,14 @@ export function repository(url) {
 function excerpt(value,n=240) {
   return String(value??'').replace(/<!--[^]*?-->/g,' ').replace(/\s+/g,' ').trim().slice(0,n)
 }
-export async function collect(repo,get=fetch) {
+export async function collect(repo,get=(url,options)=>fetch(url,options)) {
   if(repository('https://github.com/'+repo)!==repo) throw Error('Invalid repository')
   const root='https://github.com/'+repo
   const warnings=[]
   async function read(path,raw=false) {
     const r=await get('https://api.github.com/repos/'+repo+path,{
       headers:{Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','User-Agent':'IssueRadar-portfolio'},
-      redirect:'error',signal:AbortSignal.timeout(10000)
+      redirect:'manual'
     })
     if(!r.ok) {
       const limited=[403,429].includes(r.status)
