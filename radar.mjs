@@ -61,8 +61,10 @@ export function cosine(a,b){
 // A review candidate is a weaker lead. It never changes priority or unlocks a tool action.
 function selectMatches(other){
   const [first,second]=other.filter(y=>y.item.number)
+  // Abstain on close calls, including two high-scoring competing reports.
+  if(second && first.score-second.score<0.06)return {}
   if(first?.score>=0.84)return {pair:first}
-  if(second && first.score>=0.68 && first.score-second.score>=0.06)return {review:first}
+  if(second && first.score>=0.68)return {review:first}
   return {}
 }
 export function rank(data,vectors){
@@ -202,7 +204,9 @@ async function evaluateChallenge(ai){
       const candidates=ids.map(j=>({item:{number:j+1},score:cosine(data[start],data[j])})).sort((a,b)=>b.score-a.score)
       const {pair,review}=selectMatches(candidates)
       const title=m=>m?text[m.item.number-1]:null
-      return {query,expected:present?duplicate:null,negative,alternative:text[ids[1]],nearest:title(candidates[0]),flag:title(pair),review:title(review)}
+      return {query,expected:present?duplicate:null,negative,alternative:text[ids[1]],nearest:title(candidates[0]),
+        similarity:Number(candidates[0].score.toFixed(4)),gap:Number((candidates[0].score-candidates[1].score).toFixed(4)),
+        flag:title(pair),review:title(review)}
     })
   })
   const positives=rows.filter(r=>r.expected), negatives=rows.filter(r=>!r.expected)

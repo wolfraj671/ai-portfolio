@@ -193,3 +193,11 @@ test('Trial wording permits duration alternatives and preserves change guards',a
     assert.equal((await (await run('/api/answer',{plan:'Pro',question})).json()).status,status)
  }
 })
+test('Worker build preserves export in challenge titles and abstains on tied vectors',async()=>{
+ const AI={run:(_,input)=>({data:input.text.map(()=>[1,0])})}
+ const res=await worker.fetch(new Request('https://example.org/api/radar/evaluation?set=challenge'),{AI,DB})
+ const data=await res.json()
+ assert.equal(data.rows[0].query,'CSV export drops the last row')
+ assert.equal(data.rows.length,12)
+ assert.ok(data.rows.every(row=>!row.flag&&!row.review))
+})

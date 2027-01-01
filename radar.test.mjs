@@ -128,6 +128,14 @@ test('Challenge separates near misses, false positives and reviews, then reuses 
     })}
   }})
   const r=await result.json()
-  assert.deepEqual([r.positives,r.negatives,r.nearestCorrect,r.correctFlags,r.wrongFlags,r.negativeFlags,r.correctReviews,r.incorrectReviews],[6,6,5,4,1,1,1,0])
+  assert.deepEqual([r.positives,r.negatives,r.nearestCorrect,r.correctFlags,r.wrongFlags,r.negativeFlags,r.correctReviews,r.incorrectReviews],[6,6,5,4,0,1,1,0])
   assert.deepEqual(await (await send()).json(),r)
+})
+
+test('Competing high scores cannot enable compare or increase priority',()=>{
+  const [r]=rank(sample(),[[1,0],[.96,.28],[.98,.2],[0,1]])
+  assert.equal(r.pair,undefined)
+  assert.equal(r.review,undefined)
+  assert.equal(r.score,6)
+  assert.equal(grounded(r,{number:1,quote:issue.title,action:'compare'}),null)
 })
