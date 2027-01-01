@@ -1,0 +1,53 @@
+name: Portfolio compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/compatibility.yml'
+      - 'browser-matrix.mjs'
+      - 'n8n-smoke.cjs'
+      - 'flowpilot-n8n.json'
+      - '*.html'
+      - '*.css'
+permissions:
+  contents: read
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python build_release.py ../worker
+      - run: npm install --ignore-scripts --no-save playwright@1.56.1
+      - run: ./node_modules/.bin/playwright install --with-deps firefox webkit
+      - run: node browser-matrix.mjs
+  workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run n8n against a loopback receiver without external network access
+        run: |
+          docker run --rm --network none --entrypoint sh \
+            -v "$PWD/flowpilot-n8n.json:/test/flowpilot-n8n.json:ro" \
+            -v "$PWD/n8n-smoke.cjs:/test/n8n-smoke.cjs:ro" \
+            -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false \
+            n8nio/n8n:stable -ec '
+              node /test/n8n-smoke.cjs &
+              receiver=$!
+              for i in 1 2 3 4 5; do test -f /tmp/ready && break; sleep 1; done
+              test -f /tmp/ready
+              n8n import:credentials --input=/tmp/header.json
+              n8n import:workflow --input=/tmp/flow.json
+              n8n execute --id=localSmokeFlow01
+              test -f /tmp/delivered
+              wait "$receiver"
+            '
