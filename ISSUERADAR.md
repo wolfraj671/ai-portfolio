@@ -10,6 +10,8 @@ A maintainer can inspect a small, changing issue sample and decide which reports
 flowchart TD
   UI[TypeScript dashboard] --> W[Cloudflare Worker]
   W -->|Read only| G[GitHub REST]
+  UI -->|Shared quota exhausted| G
+  G -->|Browser sample via UI| W
   G --> E[BGE embeddings]
   E --> R[Cosine ranking]
   R --> L[Granite tool request]
@@ -24,7 +26,8 @@ flowchart TD
 2. Embed titles and short excerpts with Workers AI BGE small English v1.5. Compare vectors in memory. A nearest issue with cosine similarity of at least 0.84 is a possible duplicate. The cutoff is an exploratory choice. Similar wording can mask different causes. Each row also retrieves the nearest closed issue and README passage, even if weak.
 3. Score comments up to four points, add five for selected priority labels and two for a possible duplicate. These are review hints, not severity estimates. Pairs are deduplicated in the summary.
 4. Granite 4.0 H Micro requests retrieve_evidence for one of three candidates. The tool reads only that issue and its retrieved context. A second generation selects a quoted excerpt and one permitted action. The service validates the issue ID, checks quote membership and renders fixed action wording. A valid quote can still be misleading. A maintainer must assess relevance. Public repository text is untrusted and may contain prompt injection. No model-generated URL is followed.
-5. The Worker caches up to 16 reports per isolate for five minutes. No issue data goes into D1. GitHub throttling, missing README files and exhausted AI allowance can degrade results. Missing embeddings yield a clearly marked comments-only list. Missing or invalid generation leaves retrieval intact.
+5. If the Worker receives a GitHub access or rate limit error, the browser tries the same public API without cookies or a token. It sends bounded excerpts back for analysis. The Worker reconstructs links and never caches these unverified samples. Both paths can be throttled.
+6. The Worker caches up to 16 reports per isolate for five minutes. No issue data goes into D1. GitHub throttling, missing README files and exhausted AI allowance can degrade results. Missing embeddings yield a clearly marked comments-only list. Missing or invalid generation leaves retrieval intact.
 
 ## Run locally
 

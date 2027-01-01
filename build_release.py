@@ -22,7 +22,9 @@ with zipfile.ZipFile(root/'relay-source.zip','w',zipfile.ZIP_DEFLATED) as z:
 with zipfile.ZipFile(root/'lab-source.zip','w',zipfile.ZIP_DEFLATED) as z:
     for p in sorted(files+part+[root/'relay-source.zip',root/'Dockerfile']):
         if p.suffix!='.pdf':z.write(p,p.relative_to(root))
-assets={}
+# Share the exact read-only GitHub collector with the browser.
+collector=(root/'radar.mjs').read_text().split('export function cosine(')[0]
+assets={'/collector.js':['text/javascript',base64.b64encode(collector.encode()).decode()]}
 for p in files+part+list(root.glob('*.zip')):
     if p.suffix[1:] in types:
         assets['/'+str(p.relative_to(root))]=[types[p.suffix[1:]],base64.b64encode(p.read_bytes()).decode()]

@@ -14,8 +14,8 @@ export async function collect(repo,get=(url,options)=>fetch(url,options)) {
   const warnings=[]
   async function read(path,raw=false) {
     const r=await get('https://api.github.com/repos/'+repo+path,{
-      headers:{Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','User-Agent':'IssueRadar-portfolio'},
-      redirect:'manual'
+      headers:{Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json',...(typeof window==='undefined'?{'User-Agent':'IssueRadar-portfolio'}:{})},
+      credentials:'omit',redirect:'manual'
     })
     if(!r.ok) {
       const limited=[403,429].includes(r.status)
@@ -122,9 +122,37 @@ export async function report(data,ai){
   if(!result.decision)result.warnings.push('No verified model recommendation. Showing retrieval results only.')
   return result
 }
+// Browser samples are untrusted. Rebuild every URL and never share or cache these reports.
+function browserSample(repo,input){
+  const root='https://github.com/'+repo
+  const integer=n=>{if(!Number.isSafeInteger(n)||n<0)throw Error();return n}
+  const issues=state=>input[state].slice(0,10).map(x=>{
+    const number=integer(x.number)
+    const url=root+'/issues/'+number
+    const notes=(x.notes||[]).slice(0,3).map(n=>({
+      body:excerpt(n.body,180),url:url+(/#issuecomment-\d{1,20}$/.exec(n.url)?.[0]||'')
+    }))
+    return {number,state,url,title:excerpt(x.title,150),body:excerpt(x.body),notes,
+      comments:integer(x.comments),labels:x.labels.slice(0,6).map(l=>excerpt(l,45))}
+  })
+  return {repo,stars:integer(input.stars),language:excerpt(input.language,50),
+    open:issues('open'),closed:issues('closed'),
+    docs:input.docs.slice(0,5).map(x=>({title:'README',body:excerpt(x.body,350),url:root+'#readme'})),
+    retrieved:new Date().toISOString(),warnings:['Fetched in this browser from GitHub. Verify linked evidence before acting.',
+      ...input.warnings.slice(0,5).map(x=>excerpt(x,60))]}
+}
 const memo=new Map()
 export async function radarRequest(request,env){
   const repo=repository(new URL(request.url).searchParams.get('url'))
+  if(repo&&request.method==='POST'){
+    const size=Number(request.headers.get('content-length'))
+    if(!size||size>65536||request.headers.get('content-type')!=='application/json')
+      return Response.json({error:'Expected a small JSON sample.'},{status:400})
+    try{
+      const data=browserSample(repo,await request.json())
+      return Response.json(await report(data,env.AI),{headers:{'Cache-Control':'no-store'}})
+    }catch{return Response.json({error:'Invalid GitHub sample.'},{status:400})}
+  }
   if(!repo||request.method!=='GET')return Response.json({error:'Enter https://github.com/owner/repository'},{status:400})
   const cached=memo.get(repo)
   if(cached&&Date.now()-cached.time<300000)return Response.json(cached.data)

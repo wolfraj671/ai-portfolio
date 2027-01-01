@@ -66,7 +66,22 @@ form.onsubmit=async e=>{
   button.disabled=true
   statusLine.textContent='Reading public GitHub issues and comparing evidence…'
   try{
-    const response=await fetch('/api/radar?url='+encodeURIComponent(repo.value.trim()),{signal:AbortSignal.timeout(60000)})
+    const url=repo.value.trim()
+    const endpoint='/api/radar?url='+encodeURIComponent(url)
+    const signal=AbortSignal.timeout(60000)
+    let response=await fetch(endpoint,{signal})
+    if(response.status===429){
+      statusLine.textContent='Shared quota reached. Reading public issues directly from GitHub…'
+      const modulePath='./collector.js'
+      const {collect,repository}=await import(modulePath)
+      try{
+        const sample=await collect(repository(url),(path:string,init:RequestInit)=>fetch(path,{...init,signal}))
+        response=await fetch(endpoint,{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(sample)})
+      }catch(error){
+        statusLine.textContent=error instanceof Error?error.message:'GitHub unavailable.'
+        return
+      }
+    }
     const data=await response.json()
     if(!response.ok)statusLine.textContent=data.error||'Request unavailable.'
     else render(data)

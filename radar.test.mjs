@@ -65,3 +65,16 @@ test('Read-only fixture retrieves README, labels and linked comments',async()=>{
   assert.deepEqual(data.open[0].labels,['bug'])
   assert.match(data.open[0].notes[0].url,/#issuecomment-12$/)
 })
+test('Browser fallback constrains sources, input size and caching',async()=>{
+  const send=async sample=>{
+    const body=JSON.stringify(sample)
+    return radarRequest(new Request('https://test/api/radar?url=https://github.com/example/demo',{
+      method:'POST',body,headers:{'Content-Type':'application/json','Content-Length':String(body.length)}}),{})
+  }
+  const input={open:[{number:42,title:'Repro',comments:0,labels:[],url:'https://evil.example'}],closed:[],docs:[],warnings:[],stars:2}
+  const r=await send(input)
+  assert.equal(r.headers.get('cache-control'),'no-store')
+  assert.equal((await r.json()).rows[0].issue.url,'https://github.com/example/demo/issues/42')
+  assert.equal((await send({...input,stars:-1})).status,400)
+  assert.equal((await send({foo:'x'.repeat(65537)})).status,400)
+})
