@@ -49,6 +49,14 @@ Run `node radar-e2e.mjs` with Google Chrome, npm and network access. The existin
 
 Run `python3 evaluate.py` against [eval.json](eval.json). Each example lists the test kind, input and expected output. The local run passed 14 of 14 checks across URL parsing, hand-specified vectors and grounded action validation. These are deterministic regression checks, not a measured semantic accuracy rate. The vectors test the comparison logic only. No human-labelled duplicate benchmark or user study has been run.
 
+### Live retrieval checks
+
+- [Public pairs](https://ali-hassan-ai.y2k8254.workers.dev/api/radar/evaluation) ranks four linked VS Code reports and repeats the search without the linked target. The remaining titles are assumed unrelated.
+- [Synthetic challenge](https://ali-hassan-ai.y2k8254.workers.dev/api/radar/evaluation?set=challenge) compares six original bug reports with a paraphrase and a different bug using similar words. Each query also runs without its paraphrase. Inspect the returned rows before interpreting the totals. A wrong flag when a match exists and a flag when no match exists are counted separately.
+- Both use title embeddings. The 0.84 flag threshold stays fixed. A weaker lead needs at least 0.68 and a 0.06 margin over the next candidate. It cannot change priority or enable a compare action. These small development sets cannot estimate real-world accuracy.
+
+When a required GitHub read returns 429 or an explicit quota-related 403, that Worker instance pauses new upstream searches for 1–300 seconds. A cached public result can still be served. Browser-supplied samples remain uncached.
+
 ## Interview notes
 
 - **Why no vector database?** A few dozen vectors fit in memory. A large repository would require pagination, change tracking and persistent indexing.

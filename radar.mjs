@@ -20,8 +20,11 @@ export async function collect(repo,get=(url,options)=>fetch(url,options)) {
     if(!r.ok) {
       const limited=[403,429].includes(r.status)
       const reset=Number(r.headers.get('x-ratelimit-reset'))
-      throw Object.assign(Error(limited?'GitHub access or rate limit. Retry '+(reset?new Date(reset*1000).toUTCString():'later') :
-        r.status===404?'Public repository or resource not found.':'GitHub request failed ('+r.status+').'),{status:limited?429:r.status})
+      const delay=Number(r.headers.get('retry-after'))
+      const shared=r.status===429 || (r.status===403 && (r.headers.get('x-ratelimit-remaining')==='0'||delay>0))
+      const wait=shared?Math.min(300,Math.max(1,Math.ceil(delay>0?delay:reset>Date.now()/1000?reset-Date.now()/1000:30))):0
+      throw Object.assign(Error(limited?'GitHub access or rate limit. Retry '+(reset>0&&reset<1e11?new Date(reset*1000).toUTCString():'later') :
+        r.status===404?'Public repository or resource not found.':'GitHub request failed ('+r.status+').'),{status:limited?429:r.status,wait})
     }
     return raw?(await r.text()).slice(0,6000):r.json()
   }
@@ -177,6 +180,42 @@ const linkedTitles=[
   "Agent Host (Copilot): Chat doesn't know its own model name"
  ]
 ]
+// Each group is an original report, a paraphrase and a distinct bug with
+// similar vocabulary. Also test with the paraphrase withheld.
+const challengeTitles=[
+ ['CSV export drops the last row','Final record missing from exported CSV','CSV import duplicates the last row'],
+ ['Editor freezes when closing a large file','Closing a huge document hangs the editor','Opening a large file resets editor zoom'],
+ ['Dark theme resets after restart','Relaunch restores light mode despite dark preference','Dark theme makes restart button invisible'],
+ ['Undo fails after pasting a table','Cannot revert a pasted table','Pasting a table loses cell colors'],
+ ['Search ignores case sensitive option','Case sensitive search still returns lowercase matches','Search case checkbox missing on mobile'],
+ ['Save as PDF crashes on empty page','Blank document crashes PDF exporter','Save as PDF adds an extra empty page']
+]
+let challengeResult
+async function evaluateChallenge(ai){
+  const text=challengeTitles.flat()
+  const {data}=await ai.run('@cf/baai/bge-small-en-v1.5',{text})
+  if(data.length!==text.length||data.some(v=>!v.length||!v.every(Number.isFinite)||v.length!==data[0].length||!Math.hypot(...v)))throw Error('Missing vectors')
+  const rows=challengeTitles.flatMap(([query,duplicate,negative],i)=>{
+    const start=i*3, distractor=(start+5)%text.length
+    return [true,false].map(present=>{
+      const ids=[start+2,present?start+1:distractor]
+      const candidates=ids.map(j=>({item:{number:j+1},score:cosine(data[start],data[j])})).sort((a,b)=>b.score-a.score)
+      const {pair,review}=selectMatches(candidates)
+      const title=m=>m?text[m.item.number-1]:null
+      return {query,expected:present?duplicate:null,negative,alternative:text[ids[1]],nearest:title(candidates[0]),flag:title(pair),review:title(review)}
+    })
+  })
+  const positives=rows.filter(r=>r.expected), negatives=rows.filter(r=>!r.expected)
+  return {description:'Synthetic title stress test. Six paraphrases and six no-match scenarios. No production accuracy estimate.',
+    positives:positives.length,negatives:negatives.length,
+    nearestCorrect:positives.filter(r=>r.nearest===r.expected).length,
+    correctFlags:positives.filter(r=>r.flag===r.expected).length,
+    wrongFlags:positives.filter(r=>r.flag&&r.flag!==r.expected).length,
+    negativeFlags:negatives.filter(r=>r.flag).length,
+    correctReviews:positives.filter(r=>r.review===r.expected).length,
+    incorrectReviews:rows.filter(r=>r.review&&r.review!==r.expected).length,rows}
+}
+
 let benchmarkResult
 async function evaluateTitles(ai){
   const issues=linkedTitles.map(([number,,title])=>({number,title,labels:[],comments:0}))
@@ -206,14 +245,26 @@ async function evaluateTitles(ai){
     correctFlags:pairs.filter(p=>p.expected===p.flagged).length,incorrectFlags:pairs.filter(p=>p.flagged&&p.expected!==p.flagged).length,pairs}
 }
 
+// Do not re-contact a depleted upstream on every form submission. Cached
+// public results stay available. Browser samples still bypass both caches.
 const memo=new Map()
+let retryAt=0
+function throttled(){
+  return Response.json({error:'GitHub quota temporarily exhausted. Try again later.'},
+    {status:429,headers:{'Retry-After':String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))),'Cache-Control':'no-store'}})
+}
 export async function radarRequest(request,env){
   if(request.method==='GET'&&new URL(request.url).pathname==='/api/radar/evaluation'){
+    const challenge=new URL(request.url).searchParams.get('set')==='challenge'
     try{
-      benchmarkResult??=evaluateTitles(env.AI)
+      if(challenge){
+        challengeResult??=await evaluateChallenge(env.AI)
+        return Response.json(challengeResult)
+      }
+      benchmarkResult??=await evaluateTitles(env.AI)
       return Response.json(await benchmarkResult)
     }catch{
-      benchmarkResult=undefined
+      if(!challenge)benchmarkResult=undefined
       return Response.json({error:'Embedding service unavailable. No score calculated.'},{status:503})
     }
   }
@@ -230,10 +281,13 @@ export async function radarRequest(request,env){
   if(!repo||request.method!=='GET')return Response.json({error:'Enter https://github.com/owner/repository'},{status:400})
   const cached=memo.get(repo)
   if(cached&&Date.now()-cached.time<300000)return Response.json(cached.data)
+  if(Date.now()<retryAt)return throttled()
   try{
     const data=await report(await collect(repo),env.AI)
     if(memo.size>=16)memo.delete(memo.keys().next().value)
     if(data.decision||!data.count)memo.set(repo,{time:Date.now(),data})
     return Response.json(data)
-  }catch(e){return Response.json({error:e.status?e.message:'GitHub unavailable. Try again later.'},{status:[404,429].includes(e.status)?e.status:502})}
+  }catch(e){
+    if(e.wait>0){retryAt=Date.now()+1000*e.wait;return throttled()}
+    return Response.json({error:e.status?e.message:'GitHub unavailable. Try again later.'},{status:[404,429].includes(e.status)?e.status:502})}
 }

@@ -91,3 +91,43 @@ test('Review-only candidates require separation and cannot change priority or en
    assert.equal(r.review,undefined)
  }
 })
+test('Shared quota respects Retry-After, public cache and expiry without conflating ordinary 403s',async t=>{
+  const {radarRequest:send}=await import('./radar.mjs?quota-test')
+  let now=1700000000000, calls=0
+  t.mock.method(Date,'now',()=>now)
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls++
+    if(url.includes('empty'))return Response.json(url.includes('?')?[]:{})
+    if(url.includes('blocked'))return new Response(null,{status:403})
+    return new Response(null,{status:429,headers:{'retry-after':'20'}})
+  })
+  const check=name=>send(new Request('https://test/api/radar?url=https://github.com/example/'+name),{})
+  assert.equal((await check('blocked')).status,429)
+  assert.equal((await check('empty')).status,200)
+  assert.equal((await check('demo')).headers.get('retry-after'),'20')
+  const baseline=calls
+  now+=7000
+  assert.equal((await check('other')).headers.get('retry-after'),'13')
+  assert.equal((await check('empty')).status,200)
+  assert.equal(calls,baseline)
+  now+=14000
+  assert.equal((await check('other')).status,429)
+  assert.equal(calls,baseline+1)
+})
+test('Challenge separates near misses, false positives and reviews, then reuses valid results',async()=>{
+  const send=AI=>radarRequest(new Request('https://test/api/radar/evaluation?set=challenge'),{AI})
+  assert.equal((await send({run:()=>({data:[]})})).status,503)
+  const result=await send({run:(_, {text})=>{
+    assert.equal(text.length,18)
+    return {data:text.map((_,j)=>{
+      const i=Math.floor(j/3),v=Array(18).fill(0)
+      const s=j%3===0?1:j%3===1?(i===0?.73:.95):(i===1?.99:0)
+      v[i*3]=s
+      if(j%3)v[j]=Math.sqrt(1-s*s)
+      return v
+    })}
+  }})
+  const r=await result.json()
+  assert.deepEqual([r.positives,r.negatives,r.nearestCorrect,r.correctFlags,r.wrongFlags,r.negativeFlags,r.correctReviews,r.incorrectReviews],[6,6,5,4,1,1,1,0])
+  assert.deepEqual(await (await send()).json(),r)
+})
