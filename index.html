@@ -1,5 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta property="og:title" content="Ali Hassan | Applied AI Engineering"><meta property="og:description" content="Explore trained models, test their errors and inspect the source code."><meta property="og:image" content="https://ali-hassan-ai.wolfdutch671.chatgpt.site/mind.webp"><title>Ali Hassan · Applied AI Engineering</title><meta name="description" content="Ali Hassan, software design student in Aschaffenburg. Interactive experiments in machine learning, retrieval and AI evaluation."><link rel="stylesheet" href="style.css"><link rel="icon" href="identity.svg"><link rel="stylesheet" href="shared.css"><link rel="stylesheet" href="projects.css"><style>
 #about a.text{text-decoration:underline;text-underline-offset:4px}
+#about{align-items:center}
+#about .portrait{width:clamp(150px,16vw,206px);height:auto;aspect-ratio:4/5;object-position:center 30%;border-radius:18px;border:1px solid var(--line);margin-top:22px}
+@media(max-width:720px){#about .identity{display:flex;align-items:center;justify-content:space-between;gap:12px}#about .portrait{width:clamp(86px,26vw,124px);margin:0;border-radius:13px}}
 #about p:first-child{margin-top:0}
 #about,#work,#experience{scroll-margin-top:72px}
 .launches .tech{font:500 14px/1.6 monospace;color:var(--ink);margin:auto 0 18px;padding-top:16px;border-top:1px solid #ffffff24}
@@ -17,7 +20,8 @@
 <div class="actions"><a class="primary" href="#work">See projects</a><button class="pill" id="askBtn">Ask about me</button></div><div class="where">Aschaffenburg, Germany · 15–20 h/week · <a href="cv.html">View CV</a> · <a href="Ali_Hassan_AI_CV.pdf" download>PDF</a> · <a href="https://github.com/wolfraj671">GitHub</a></div></div>
 <figure><img fetchpriority="high" id="face" src="mind.webp" alt="A synthetic profile sculpted from violet light"><canvas id="art" aria-label="Rotating three-dimensional knot made of blue and violet particles"></canvas><figcaption><button id="shape" title="Change artwork">⤨ &nbsp; <label id="fig">Change artwork</label></button><button id="pause" aria-label="Pause animation">Ⅱ</button></figcaption></figure></section>
 <section id="about" class="split">
-<h2>About me<span>.</span></h2>
+<div class="identity"><h2>About me<span>.</span></h2>
+<img class="portrait" src="ali-hassan.webp" width="480" height="600" alt="Ali Hassan" loading="lazy" decoding="async"></div>
 <div><p>I study software design at TH Aschaffenburg. At Helios AI, I built n8n workflows that passed AI results from one step to the next. At Mailbutler, I tested support guides against the actual product.</p>
 <p>That’s where the idea for Relay came from. If two guides disagree, how can a support assistant tell which one to trust?</p>
 <a class="text" href="#experience">My experience</a></div>
