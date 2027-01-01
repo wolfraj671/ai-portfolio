@@ -11,7 +11,7 @@ const server=serve(8194)
 let browser
 try{
  execFileSync('npm',['install','--prefix',dir,'--ignore-scripts','--no-save','playwright-core@1.51.1','axe-core@4.10.3','typescript@5.8.3'])
- execFileSync(dir+'/node_modules/.bin/tsc',['--strict','--target','es2022','--noEmit','radar.ts'],{stdio:'inherit'})
+ execFileSync(dir+'/node_modules/.bin/tsc',['--strict','--module','es2022','--target','es2022','--noEmit','radar.ts'],{stdio:'inherit'})
  browser=await require('playwright-core').chromium.launch({channel:'chrome'})
  for(const width of [375,1280]){
   const page=await browser.newPage({viewport:{width,height:820},reducedMotion:'reduce'})
