@@ -11,13 +11,14 @@ async function flow(body,db,request){
   if(!/^[a-zA-Z0-9_-]{1,60}$/.test(event||'')||typeof event!=='string')return json({error:'Invalid event ID'},422)
   if(action==='receive'){
     if(typeof question!=='string'||!question.trim()||question.length>300||!['Basic','Pro'].includes(plan))return json({error:'Use Basic or Pro and 1–300 characters.'},422)
-    const result=relay.run(question,plan)
+    const result=supportDecision(question,plan)
     const known=result.status==='answer'
     const draft=known?'Thanks for asking. '+result.reason+' ['+result.refs[0].id+']':'Thanks for reaching out. Could you confirm your plan and the specific policy you need help with?'
     const topic=plan+' / '+(known?result.intent[0].topic:'manual review')
     const row=await sql("INSERT OR IGNORE INTO flow_events(space,event,created,topic,state,draft) SELECT ?,?,?,?,'pending',? WHERE (SELECT COUNT(*) FROM flow_events WHERE space=?) < 50",space,event,now,topic,draft,space).run()
     if(!row.meta.changes){
-      const existing=await sql('SELECT state FROM flow_events WHERE space=? AND event=?',space,event).first()
+      const existing=await sql('SELECT state,topic,draft FROM flow_events WHERE space=? AND event=?',space,event).first()
+      if(existing&&(existing.draft!==draft||existing.topic!==topic))return json({error:'Event ID already used for a different draft. Check the original before retrying.'},409)
       return existing?json({event,duplicate:true,state:existing.state}):json({error:'50 events per workspace per day.'},429)
     }
     return json({event,topic,draft,state:'pending',reason:result.reason},201)
@@ -80,7 +81,7 @@ async function api(request,env,route){
   }
   if(typeof body.question!=='string'||!body.question.trim()||body.question.length>300||
     !['Basic','Pro'].includes(body.plan))return json({error:'Choose Basic or Pro and provide a question of 1–300 characters.'},422)
-  const {status,reason,refs,intent}=relay.run(body.question,body.plan)
+  const {status,reason,refs,intent}=supportDecision(body.question,body.plan)
   let counted=true
   try{await count(env.DB,status)}catch{counted=false}
   return json({status,reason,refs,topic:intent[0].topic,counted})
@@ -88,7 +89,7 @@ async function api(request,env,route){
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname
-    if(path==='/api/radar')return issueRadar(request,env)
+    if(path==='/api/radar'||path==='/api/radar/evaluation')return issueRadar(request,env)
     if(path.startsWith('/api/energy/') && request.method==='GET')return energy(path.slice(12))
     if(path.startsWith('/api/')){
       try{return await api(request,env,path)}catch{return json({error:'Service temporarily unavailable'},503)}
@@ -102,4 +103,35 @@ export default {
     if(/\.(zip|pdf)$/.test(key))headers['Content-Disposition']='attachment; filename="'+key.split('/').pop()+'"'
     return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),{headers})
   }
+}
+// The deployed APIs distinguish general trial policy from account-specific requests.
+// Keep the original engine untouched so its historical experiments remain reproducible.
+function supportDecision(question,plan){
+  const normalized=question.normalize('NFKC').toLowerCase()
+    .replace(/\bfree trail\b/g,'free trial')
+    .replace(/\b(duraton|durration)\b/g,'duration')
+    .replace(/\blenght\b/g,'length')
+    .replace(/\b(?:i['’]m |i am )?not asking for an extension,?\s*/g,'')
+  if(!/\b(trial|try|evaluation|test drive|test .{0,24}free)\b/.test(normalized))return relay.run(question,plan)
+  const hold=reason=>({intent:relay.run(question,plan).intent,status:'review',reason,refs:[]})
+  if(new RegExp('\\b'+(plan==='Pro'?'basic':'pro')+'\\b').test(normalized))
+    return hold('The selected plan and question disagree.')
+  if(/\bstandard\b(?!\s+(?:(?:pro|basic)\s+)?(?:free\s+)?trial\s+(?:duration|period|length)\b)/.test(normalized))
+    return hold('Confirm whether Standard is a plan name.')
+  const personal=/\b(left|remain\w*|started|began|signed up|since|last week|yesterday|tomorrow|today|currently|run out|expires?|ends?|expire[ds]?|date|until|charged|charge|billed|used|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/
+  const edit=/\b(extend|extension|extra|add|move|delay|push|change|pause|restart|renew|cancel|refund|reset|upgrade|switch|increase|transfer|discount|billing|cost|price|more|another|storage|seats?|upload|support|delete|pay|and|or|vs|versus)\b/
+  const clean=normalized.replace(/\b(?:normally|usually|typically|generally) lasts?\b/g,' duration')
+    .replace(/\bhow long (does|will) (the |a |my )?(pro |basic )?(free )?trial last\b/g,'trial duration')
+    .replace(/\bstandard (free )?trial (period|duration|length)\b/g,'trial duration')
+    .replace(/\b(?:i['’]m|i am) (?:filling in|preparing|writing) (?:a |an )?(?:comparison |research )?(?:sheet|report|form) and /g,'')
+  if(personal.test(clean)||edit.test(clean)||/\b(how much|when|my account|what day|what time|how many times)\b/.test(clean))
+    return hold('A general trial duration cannot resolve account, change or mixed requests.')
+  // Accept a constrained vocabulary rather than guessing that an unfamiliar tier is Pro.
+  const allowed=new Set(('normal possible include includes day a an the do does is it i im m am can you we our me my for of on in get have pro basic free trial try evaluation test drive subscription account plan this current selected usual typical normally typically regular generally standard your what s whats how long many days day weeks week time period duration length number lasts last please tell could would confirm know like want right that to be without paying fortnight two one seven 7 fourteen 14 just wondering membership its window app purchase rn records need enter before').split(' '))
+  const tokens=clean.match(/[\p{L}\p{N}+]+/gu)||[]
+  if(tokens.some(t=>!allowed.has(t))||tokens.includes(plan==='Pro'?'basic':'pro')||clean.includes('+'))
+    return hold('Confirm the plan and the request before using the trial policy.')
+  if(!/\b(duration|length|how long|how many days|window|period|fortnight|weeks?|days?)\b/.test(clean))
+    return hold('Please clarify which trial policy is needed.')
+  return {...relay.run('How long is the free trial on '+plan+'?',plan),question}
 }

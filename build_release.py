@@ -8,7 +8,7 @@ destination.mkdir(parents=True,exist_ok=True)
 types={'html':'text/html; charset=utf-8','css':'text/css','js':'text/javascript','svg':'image/svg+xml','pdf':'application/pdf','zip':'application/zip','webp':'image/webp','json':'application/json','txt':'text/plain','md':'text/plain','py':'text/plain'}
 files=[p for p in root.glob('*') if p.is_file() and p.suffix[1:] in [*types,'mjs','sql'] and p.suffix!='.zip']
 part=[p for p in (root/'relay').glob('*') if p.is_file() and (p.suffix[1:] in types or p.name=='Dockerfile')]
-site='https://ali-hassan-ai.wolfdutch671.chatgpt.site/'
+site='https://ali-hassan-ai.y2k8254.workers.dev/'
 with zipfile.ZipFile(root/'relay-source.zip','w',zipfile.ZIP_DEFLATED) as z:
     for p in sorted(part):
         if p.name=='index.html':

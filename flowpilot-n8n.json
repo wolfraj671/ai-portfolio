@@ -24,7 +24,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://ali-hassan-ai.wolfdutch671.chatgpt.site/api/flow",
+        "url": "https://ali-hassan-ai.y2k8254.workers.dev/api/flow",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

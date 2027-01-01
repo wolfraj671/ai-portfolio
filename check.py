@@ -25,7 +25,7 @@ for p in Path('.').rglob('*.html'):
 for p,page in pages.items():
     for url in page.urls:
         loc=urlsplit(url)
-        if loc.scheme or loc.path=='/api/health':continue
+        if loc.scheme or loc.path in ('/api/health','api/radar/evaluation'):continue
         target=(p.parent/loc.path).resolve() if loc.path else p
         if target.is_dir():target=target/'index.html'
         if target.suffix=='.zip' and target.name=='lab-source.zip' and not target.exists():continue

@@ -78,7 +78,7 @@ const actions={
 export function grounded(row,decision){
   const sources=[row.issue.title,row.issue.body,...(row.issue.notes||[]).map(x=>x.body),row.history?.item.title,row.doc?.item.body]
   const q=decision?.quote
-  if(decision?.number!==row.issue.number||typeof q!=='string'||q.trim().length<8||
+  if(typeof decision?.action!=='string'||decision?.number!==row.issue.number||typeof q!=='string'||q.trim().length<8||
     !sources.some(s=>s?.includes(q))||!Object.hasOwn(actions,decision.action)||
     (decision.action==='compare'&&!row.pair)||(decision.action==='document'&&!row.doc))return null
   return {number:decision.number,quote:q,action:actions[decision.action]}
@@ -114,7 +114,7 @@ export async function report(data,ai){
   try{
     const text=[...open,...closed,...docs].map(x=>x.title==='README'?x.body:x.title+' '+x.body.slice(0,110))
     const vectors=(await ai.run('@cf/baai/bge-small-en-v1.5',{text})).data
-    if(vectors.length!==text.length||!vectors.every(v=>v.length&&v.every(Number.isFinite)))throw Error()
+    if(vectors.length!==text.length||!vectors.every(v=>v.length&&v.length===vectors[0].length&&v.every(Number.isFinite)&&Math.hypot(...v)>0))throw Error()
     result.rows=rank(data,vectors)
     result.semantic=true
   }catch{result.warnings.push('Embeddings unavailable. Sorted by comment count only. No AI analysis.');return result}
@@ -125,6 +125,7 @@ export async function report(data,ai){
 // Browser samples are untrusted. Rebuild every URL and never share or cache these reports.
 function browserSample(repo,input){
   const root='https://github.com/'+repo
+  for(const key of ["open","closed","docs","warnings"])if(!Array.isArray(input[key]))throw Error()
   const integer=n=>{if(!Number.isSafeInteger(n)||n<0)throw Error();return n}
   const issues=state=>input[state].slice(0,10).map(x=>{
     const number=integer(x.number)
@@ -141,8 +142,63 @@ function browserSample(repo,input){
     retrieved:new Date().toISOString(),warnings:['Fetched in this browser from GitHub. Verify linked evidence before acting.',
       ...input.warnings.slice(0,5).map(x=>excerpt(x,60))]}
 }
+// Fixed public duplicate links from explicit microsoft/vscode triage comments.
+// No caller-controlled input. Cache a successful run for the lifetime of this isolate.
+const linkedTitles=[
+ [
+  347697,
+  348664,
+  "Agents window: extension info clips the Features category list and the extension identifier",
+  "Lots of cut off text in the features tab"
+ ],
+ [
+  351134,
+  343214,
+  "editNotebook fails with Invalid input, no stream and getNotebookSummary fails on virtual workspace paths in Copilot SDK sessions",
+  "Copilot SDK/Agent Host notebook editing fails with Invalid input"
+ ],
+ [
+  347133,
+  346935,
+  "Working, Ready to merge, On hold, etc have a \"Create Group\" action",
+  "Inbox mode: Custom groups cannot be created"
+ ],
+ [
+  350397,
+  343260,
+  "Copilot SDK chat does not show which model was used",
+  "Agent Host (Copilot): Chat doesn't know its own model name"
+ ]
+]
+let benchmarkResult
+async function evaluateTitles(ai){
+  const issues=linkedTitles.map(([number,,title])=>({number,title,labels:[],comments:0}))
+  const history=linkedTitles.map(([,number,,title])=>({number,title,state:'closed'})).reverse()
+  const text=[...issues,...history].map(x=>x.title)
+  const {data}=await ai.run('@cf/baai/bge-small-en-v1.5',{text})
+  if(data.length!==text.length||data.some(v=>!v.length||!v.every(Number.isFinite)||v.length!==data[0].length||!Math.hypot(...v)))throw Error('Missing vectors')
+  const rows=rank({open:issues,closed:history,docs:[]},data)
+  const pairs=rows.map(({issue,history:nearest,pair})=>{
+    const expected=linkedTitles.find(x=>x[0]===issue.number)[1]
+    return {query:issue.number,expected,nearest:nearest.item.number,cosine:Number(nearest.score.toFixed(3)),flagged:pair?.item.number??null}
+  })
+  return {description:'Four linked microsoft/vscode duplicates. Titles only, no negative examples. Retrieval check only, not a population accuracy estimate.',
+    source:'https://github.com/microsoft/vscode/issues/',model:'BGE small en v1.5',threshold:0.84,
+    total:pairs.length,nearestCorrect:pairs.filter(p=>p.expected===p.nearest).length,
+    correctFlags:pairs.filter(p=>p.expected===p.flagged).length,incorrectFlags:pairs.filter(p=>p.flagged&&p.expected!==p.flagged).length,pairs}
+}
+
 const memo=new Map()
 export async function radarRequest(request,env){
+  if(request.method==='GET'&&new URL(request.url).pathname==='/api/radar/evaluation'){
+    try{
+      benchmarkResult??=evaluateTitles(env.AI)
+      return Response.json(await benchmarkResult)
+    }catch{
+      benchmarkResult=undefined
+      return Response.json({error:'Embedding service unavailable. No score calculated.'},{status:503})
+    }
+  }
   const repo=repository(new URL(request.url).searchParams.get('url'))
   if(repo&&request.method==='POST'){
     const size=Number(request.headers.get('content-length'))

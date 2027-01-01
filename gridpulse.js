@@ -10,17 +10,39 @@ function metrics(series,now){
  const history=previous.filter(([t])=>t<ref[0]).slice(-48).map(x=>x[1])
  const avg=mean(history),sd=Math.sqrt(mean(history.map(x=>(x-avg)**2)))
  const spike=history.length>=12&&Math.abs(ref[1]-avg)>2*sd
- // Compare a trailing three-hour baseline with subsequent unseen observations.
- const window=i=>previous.slice(i-3,i).map(x=>x[1])
- const errors=[]
- for(let i=3;i<previous.length;i++)if(previous[i][0]-previous[i-3][0]===3*hour)errors.push(Math.abs(previous[i][1]-mean(window(i))))
- const forecast=[]
- const past=previous.slice(-3)
- if(past.length===3&&past[2][0]-past[0][0]===2*hour){
- const a=past.map(x=>x[1])
- for(let i=1;i<=7;i++){a.push(mean(a.slice(-3)));if(i>1)forecast.push([past[2][0]+hour*i,a.at(-1)])}
+ // Forecast six hours beyond the reference, using only earlier completed hours.
+ const values=new Map(previous)
+ const origin=current?.[0]??ref[0]
+ const forecast=[],errors=[],baselineErrors=[],legacyErrors=[]
+ function predict(t){
+   const last=values.get(t-hour)
+   const past=[3,2,1].map(n=>values.get(t-n*hour))
+   if(!past.every(Number.isFinite))return []
+   const lastDay=values.get(t-24*hour)
+   // Blend a previous-day shape with the most recent level. Never fill gaps in observations.
+   const out=[]
+   for(let i=1;i<=7;i++){
+     past.push(mean(past.slice(-3)))
+     if(i===1)continue
+     const target=t+(i-1)*hour
+     const daily=values.get(target-24*hour)
+     const estimate=Number.isFinite(daily)&&Number.isFinite(lastDay)?(daily+last)/2:last
+     out.push([target,estimate,last,past.at(-1)])
+   }
+   return out
  }
- return {sorted,current,ref,best,spike,forecast,errors,history}
+ for(const [t,p] of predict(origin))forecast.push([t,p])
+ for(const [t] of previous){
+   const predictions=predict(t)
+   if(predictions.length!==6||predictions.some(([k])=>!values.has(k)))continue
+   for(const [k,p,base,old] of predictions){
+     errors.push(Math.abs(p-values.get(k)))
+     baselineErrors.push(Math.abs(base-values.get(k)))
+     legacyErrors.push(Math.abs(old-values.get(k)))
+   }
+ }
+ return {sorted,current,ref,best,spike,forecast,errors,baselineErrors,legacyErrors,history}
+
 }
 if(typeof module!=='undefined')module.exports={metrics}
 if(typeof document!=='undefined'){
@@ -45,7 +67,7 @@ if(typeof document!=='undefined'){
  select(city)
  const m=metrics(series,Date.now())
  if(!m){set('price','Prices unavailable');return}
- const {ref,current,best,sorted,forecast,errors,history,spike}=m
+ const {ref,current,best,sorted,forecast,errors,baselineErrors,history,spike}=m
  set('price','€'+ref[1].toFixed(2)+' / MWh')
  set('asof',(current?'Current hour':'Archive · no current price')+' · '+fmt(ref[0])+' · '+sorted.length+' hours')
  set('advice',best?'Lowest upcoming published price within 24h · '+point(best)+' / MWh.':'No scheduling suggestion until current and future prices are available.')
@@ -58,7 +80,7 @@ if(typeof document!=='undefined'){
  plot.append(bar)
  })
  plot.setAttribute('aria-label','Last '+a.length+' published hourly prices from €'+min.toFixed(2)+' to €'+Math.max(...values).toFixed(2)+' per MWh. Lowest in mint.')
- set('forecast',forecast.length?(!current||forecast[0][0]!==ref[0]+hour?'Historical baseline':'Model baseline')+' · €/MWh\n'+forecast.map(point).join('\n')+(errors.length?'\nOne-hour mean absolute error · €'+mean(errors).toFixed(2)+' / MWh across '+errors.length+' steps':''):'Insufficient adjacent hours.')
+ set('forecast',forecast.length?(!current||forecast[0][0]!==ref[0]+hour?'Historical baseline':'Model baseline')+' · €/MWh\n'+forecast.map(point).join('\n')+(errors.length?'\nSix-hour outlook MAE · €'+mean(errors).toFixed(2)+' / MWh vs €'+mean(baselineErrors).toFixed(2)+' / MWh holding the last price · '+errors.length/6+' overlapping windows':''):'Insufficient adjacent hours.')
  set('anomaly',history.length<12?'Insufficient anomaly history':(spike?'Unusual price':'Within two standard deviations')+' · compared with '+history.length+' prior observations.')
  }
  function apply(g){

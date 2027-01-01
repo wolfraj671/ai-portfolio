@@ -75,3 +75,103 @@ if(process.env.GITHUB_WORKFLOW==='Release checks and recovery' && !process.argv[
     await import('./radar-e2e.mjs')
   })
 }
+
+test('Trial policy regression cases, including conflicting requests',async()=>{
+ const cases=[
+   ["Pro free trial duraton?", true],
+   ["I started my Pro trial last Tuesday, so on what date do my 14 days run out?", false],
+   ["the plan im on rn, whats its usual free trail lenght?", true],
+   ["Is it right that you can try Pro for a fortnight without paying?", true],
+   ["we barley got to test anything, any chance of an extra week on our trial?", false],
+   ["Does Enterprise come with a free trial, and for how long?", false],
+   ["I’m not asking for an extension, just wondering how many days a Pro free trial normally lasts.", true],
+   ["how long does it last?", false],
+   ["I’m filling in a comparison sheet and need to enter the number of free trial days for Pro.", true],
+   ["My signup email says Basic but the app shows Pro. Which trial length applies to me?", false],
+   ["For our records, what’s the standard free trial period for the subscription on this account?", true],
+   ["Can you move my start date to next Monday? Also remind me how long the Pro trial is.", false],
+   ["How long can I try Pro for free?", true],
+   ["What's the evaluation period for Pro?", true],
+   ["Is the Pro trial two weeks?", true],
+   ["Number of days in the free trial?", true],
+   ["How long is a typical Pro trial?", true],
+   ["Do I get fourteen days to try Pro?", true],
+   ["Trial length in days please", true],
+   ["Can I test Pro for 14 days for free?", true],
+   ["Can I pause my Pro trial for two days?", false],
+   ["When will my trial expire?", false],
+   ["What trial period does Ultra include?", false],
+   ["My trial began on Friday. How many days do I get now?", false],
+   ["I was charged after 3 days on my trial", false],
+   ["How many days is Pro and how much is it later?", false],
+   ["Can you push my trial back by a week?", false],
+   ["How long is the Pro refund window?", false],
+   ["What's the normal length of a Pro trial?", true],
+   ["How many days does the free trial last?", true],
+   ["Please tell me the length of the Pro trial.", true],
+   ["Is it possible to try Pro free for two weeks?", true],
+   ["Is the Pro trial period fourteen days?", true],
+   ["How long can we try this plan for free?", true],
+   ["Does Pro include a 14 day free trial?", true],
+   ["How many weeks is the free trial on Pro?", true],
+   ["Why did the trial end after two days?", false],
+   ["Please move our Pro trial start to Friday.", false],
+   ["Do we have a day remaining on this trial?", false],
+   ["I need to switch to Basic. How long do I have on trial?", false],
+   ["What is the duration of a Starter trial?", false],
+   ["Can I renew the free trial for another 14 days?", false],
+   ["How many days of my free trial did I use?", false],
+   ["How long is Pro's trial and can I pause it?", false]
+ ]
+ for(const [question,answer] of cases){
+   const r=await (await run('/api/answer',{question,plan:'Pro'})).json()
+   assert.equal(r.status,answer?'answer':'review',question)
+   if(answer)assert.match(r.reason,/14 days/)
+ }
+ for(const [question,plan,status] of [
+  ['How long does the Basic free trial last?','Pro','review'],
+  ['How many days does the Basic trial last?','Basic','answer'],
+  ['How long is the Standard plan trial?','Pro','review'],
+  ['How many days for Pro+ trial?','Pro','review']]){
+    const r=await (await run('/api/answer',{question,plan})).json()
+    assert.equal(r.status,status,question)
+    if(status==='answer')assert.match(r.reason,/7 days/)
+ }
+})
+test('Concurrent same-event deliveries create one pending record, incompatible retry gets 409',async()=>{
+ const submit=question=>worker.fetch(new Request('https://example.org/api/flow',{method:'POST',
+  headers:{'Content-Type':'application/json','X-Flow-Key':'b'.repeat(64)},
+  body:JSON.stringify({action:'receive',event:'parallel',question,plan:'Pro'})}),{DB})
+ const responses=await Promise.all(Array.from({length:10},()=>submit('How long is the Pro trial?')))
+ assert.equal(responses.filter(r=>r.status===201).length,1)
+ assert.equal(responses.filter(r=>r.status===200).length,9)
+ assert.equal((await submit('Extend my trial')).status,409)
+ assert.equal(db.prepare("SELECT count(*) n FROM flow_events WHERE event='parallel' AND state='pending'").get().n,1)
+})
+test('GridPulse scores the displayed six steps on past data without looking ahead',async()=>{
+ const {metrics}=await import('./gridpulse.js')
+ const a=JSON.parse(readFileSync('grid-cache.json','utf8')).market.data.data.map(x=>[x.start_timestamp,x.marketprice])
+ const r=metrics(a,a.at(-1)[0]+3600000)
+ assert.equal(r.errors.length,126*6)
+ const mae=v=>(v.reduce((sum,n)=>sum+n,0)/v.length).toFixed(2)
+ assert.deepEqual([r.legacyErrors,r.baselineErrors,r.errors].map(mae),['23.95','22.52','21.51'])
+ const now=a[42][0],past=a.filter(([t])=>t<now)
+ assert.deepEqual(metrics(a,now).forecast,metrics([...past,[now,99999]],now).forecast)
+})
+test('IssueRadar benchmark does not invent a score without AI',async()=>{
+ const r=await run('/api/radar/evaluation')
+ assert.equal(r.status,503)
+ assert.equal((await r.json()).nearestCorrect,undefined)
+})
+test('Original lab decisions remain reproducible for both historical sets',async()=>{
+ for(const file of ['report','challenge-report']){
+  const js=readFileSync('relay/'+file+'.js','utf8')
+  const rows=JSON.parse(js.slice(js.indexOf('=')+1,js.indexOf(';\n')))
+  for(const x of rows.results||rows){
+    if(x.extra)continue
+    const question=x.question||x.q, plan=x.plan||x.p
+    const r=await (await run('/api/answer',{question,plan})).json()
+    assert.equal(r.refs[0]?.id||'review',x.actual,question)
+  }
+ }
+})

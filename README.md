@@ -41,12 +41,20 @@ Reproduce the separate BANKING77 comparison with Python 3.12 and the packages in
 
 ## Interactive systems
 
-- [Relay Intelligence](https://ali-hassan-ai.wolfdutch671.chatgpt.site/intelligence.html) indexes selectable PDFs, plain text and CORS-enabled pages in the browser. Eight learned topic scores complement lexical overlap. The optional Prompt API runs only when installed. Citation checks are heuristic. Try two Pro trial values, then a question about Tokyo.
-- [FlowPilot](https://ali-hassan-ai.wolfdutch671.chatgpt.site/flowpilot.html) exposes POST /api/flow with X-Flow-Key and JSON. Use a random 64-character hex workspace key. Submit action receive with event, question and plan, then list, approved or rejected with the same event. Try a simulated outage and replay. No outbound delivery. Import flowpilot-n8n.json and configure your own HTTP Header Auth to exercise the webhook.
-- [GridPulse](https://ali-hassan-ai.wolfdutch671.chatgpt.site/gridpulse.html) displays German wholesale prices, wind and solar generation when available and five regional forecasts. Grid data lives on the grid-data branch. Historical examples remain labelled when feeds fail. The recursive three-hour moving average is a baseline. Its rolling error is one step ahead. Data from aWATTar, SMARD (Bundesnetzagentur), Energy-Charts (Fraunhofer ISE) and Open-Meteo. Source attribution on dashboard.
+- [Relay Intelligence](https://ali-hassan-ai.y2k8254.workers.dev/intelligence.html) indexes selectable PDFs, plain text and CORS-enabled pages in the browser. Eight learned topic scores complement lexical overlap. The optional Prompt API runs only when installed. Citation checks are heuristic. Try two Pro trial values, then a question about Tokyo.
+- [FlowPilot](https://ali-hassan-ai.y2k8254.workers.dev/flowpilot.html) exposes POST /api/flow with X-Flow-Key and JSON. Use a random 64-character hex workspace key. Submit action receive with event, question and plan, then list, approved or rejected with the same event. Try a simulated outage and replay. No outbound delivery. Import flowpilot-n8n.json and configure your own HTTP Header Auth to exercise the webhook.
+- [GridPulse](https://ali-hassan-ai.y2k8254.workers.dev/gridpulse.html) displays German wholesale prices, wind and solar generation when available and five regional forecasts. Grid data lives on the grid-data branch. Historical examples remain labelled when feeds fail. The outlook blends yesterday’s corresponding price and the last completed price, falling back to the latter. Error is measured across complete rolling six-hour windows. Data from aWATTar, SMARD (Bundesnetzagentur), Energy-Charts (Fraunhofer ISE) and Open-Meteo. Source attribution on dashboard.
 
 Run python build_release.py ../worker and node service.test.mjs with Node 24. Both SQL files are required for new D1 installations. Static preview alone cannot serve the queue.
 
 ## Development notes
 
 AI assistance was used to design, implement, document and test these portfolio projects. They are independent demonstrations. The experience section describes work for employers separately.
+
+### Reproducing the checks
+With Node 24, run `python build_release.py ../worker` then `node --test service.test.mjs`.
+The deployed answer and workflow endpoints add conservative trial-intent checks to the original Relay engine. Its historical lab is unchanged. The first 12 trial cases were labelled by Claude before testing. Four original routing decisions matched. After debugging all 12 match. The next 16 author-written cases informed revisions too. Neither set measures general accuracy. Every draft stays pending. Replaying a key with a different proposed draft returns 409. Same-result requests cannot be distinguished without retaining more data.
+
+GridPulse uses only earlier completed observations. In the stored 126 overlapping six-hour windows, MAE in EUR/MWh was 23.95 for the former recursive mean, 22.52 for persistence and 21.51 for the blend. In a separate grid-data snapshot fcbfe2d through December 31 UTC, 141 windows gave 30.12, 27.80 and 24.53 respectively. These are small historical comparisons, not evidence of trading performance.
+
+[IssueRadar title retrieval check](https://ali-hassan-ai.y2k8254.workers.dev/api/radar/evaluation) reports nearest matches separately from threshold flags. Four public issue pairs from microsoft/vscode were linked by duplicate comments. Inspect the issue numbers in the response. This sample cannot establish population precision.
