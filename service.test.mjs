@@ -181,6 +181,7 @@ test('Workflow is a named JSON attachment with no embedded credentials',async()=
  assert.equal(r.headers.get('content-disposition'),'attachment; filename="flowpilot-n8n.json"')
  const flow=await r.json()
  assert.equal(flow.active,false)
+ assert.match(flow.versionId,/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
  assert.equal(flow.nodes[1].credentials,undefined)
  assert.equal(flow.nodes[1].parameters.url,'https://ali-hassan-ai.y2k8254.workers.dev/api/flow')
 })
