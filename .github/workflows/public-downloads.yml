@@ -1,10 +1,12 @@
-name: Verify public downloads
+name: Verify packaged downloads
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - '.github/workflows/public-downloads.yml'
+      - 'build_release.py'
+      - 'service.mjs'
       - 'flowpilot-n8n.json'
       - 'Ali_Hassan_AI_CV.pdf'
 permissions:
@@ -17,39 +19,21 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Compare public files after Cloudflare deployment
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: python build_release.py ../worker
+      - name: Compare the Worker attachments with their source files
         run: |
-          python - <<'PY'
-          import pathlib, time, urllib.request, re
-          root = 'https://ali-hassan-ai.y2k8254.workers.dev/'
-          pending = {'Ali_Hassan_AI_CV.pdf', 'flowpilot-n8n.json'}
-          def normalize_pdf(data):
-              # Only the second trailer ID may vary between identical exports.
-              return re.sub(rb'(/ID\[<[0-9A-F]{32}><)[0-9A-F]{32}(>\]>>\s*startxref\s*\d+\s*%%EOF\s*$)', rb'\1\2', data)
-          for attempt in range(10):
-              if attempt:
-                  time.sleep(25)
-              for name in sorted(pending):
-                  source = pathlib.Path(name).read_bytes()
-                  try:
-                      request = urllib.request.Request(root+name, headers={'Cache-Control':'no-cache'})
-                      with urllib.request.urlopen(request, timeout=10) as response:
-                          live = response.read(len(source)+1)
-                          if response.headers.get_filename() != name:
-                              print('Wrong or missing attachment filename', name, flush=True)
-                              continue
-                      if live == source:
-                          print('Exact match', name, flush=True)
-                      elif name.endswith('.pdf') and normalize_pdf(live) == normalize_pdf(source):
-                          print('Only PDF trailer ID differs', name, flush=True)
-                      else:
-                          print('Pending update', name, len(live), len(source), flush=True)
-                          continue
-                      pending.remove(name)
-                  except OSError as err:
-                      print(name, err, flush=True)
-              if not pending:
-                  break
-          if pending:
-              raise SystemExit('Public downloads do not match: '+', '.join(sorted(pending)))
-          PY
+          node --input-type=module <<'JS'
+          import worker from '../worker/index.js'
+          import assert from 'node:assert/strict'
+          import {readFile} from 'node:fs/promises'
+          for(const name of ['Ali_Hassan_AI_CV.pdf','flowpilot-n8n.json']){
+            const response=await worker.fetch(new Request('https://example.org/'+name),{})
+            assert.equal(response.status,200)
+            assert.equal(response.headers.get('content-disposition'),'attachment; filename="'+name+'"')
+            assert.ok(Buffer.from(await response.arrayBuffer()).equals(await readFile(name)),name+' differs from source')
+            console.log('Exact match',name)
+          }
+          JS
