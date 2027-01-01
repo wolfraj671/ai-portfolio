@@ -2,7 +2,7 @@ export {}
 type Source={url:string,body:string,title:string,number?:number,state?:string}
 type Match={item:Source,score:number}
 type Issue=Source & {number:number,labels:string[],comments:number,notes?:Source[]}
-type Row={issue:Issue,score:number,pair?:Match,history?:Match,doc?:Match,urgent?:boolean}
+type Row={issue:Issue,score:number,pair?:Match,review?:Match,history?:Match,doc?:Match,urgent?:boolean}
 type Report={repo:string,language:string,stars:number,count:number,historical:number,passages:number,retrieved:string,
   semantic:boolean,decision?:{quote:string,action:string,number:number},warnings:string[],rows:Row[]}
 const form=document.querySelector<HTMLFormElement>('#scan')!
@@ -49,6 +49,7 @@ function render(data:Report){
     if(x.labels.length)add(card,'p',x.labels.join(' / '),'labels')
     if(x.body)add(card,'p',x.body)
     if(row.pair)link(card,row.pair.item,'Possible duplicate · #'+row.pair.item.number+' '+row.pair.item.title+' ('+row.pair.score.toFixed(2)+')')
+    if(row.review)link(card,row.review.item,'Review only · #'+row.review.item.number+' '+row.review.item.title+' ('+row.review.score.toFixed(2)+'). Below the duplicate threshold.')
     const details=add(card,'details')
     add(details,'summary','Evidence and next step')
     for(const note of x.notes||[])link(add(details,'p'),note,'Comment · '+note.body)
@@ -57,9 +58,11 @@ function render(data:Report){
       link(add(details,'p'),m.item,(m.item.number?'Nearest closed issue #'+m.item.number:'Nearest README passage')+' · '+m.score.toFixed(2))
       add(details,'p',m.item.number?m.item.title:m.item.body)
     }
-    add(details,'p',row.pair?'Compare the affected versions and reproduction steps before linking these reports.':'Request a minimal example and check the affected version.','labels')
+    add(details,'p',(row.pair||row.review)?'Compare the affected versions and reproduction steps before linking these reports.':'Request a minimal example and check the affected version.','labels')
   }
 }
+// Reuse a successful report only in this tab, for at most two minutes.
+let lastReport:{url:string,at:number,data:Report}|undefined
 form.onsubmit=async e=>{
   e.preventDefault()
   output.replaceChildren()
@@ -67,6 +70,11 @@ form.onsubmit=async e=>{
   statusLine.textContent='Reading public GitHub issues and comparing evidence…'
   try{
     const url=repo.value.trim()
+    if(lastReport?.url===url && Date.now()-lastReport.at<120000){
+      render(lastReport.data)
+      statusLine.textContent+=' · Cached in this tab for two minutes'
+      return
+    }
     const endpoint='/api/radar?url='+encodeURIComponent(url)
     const signal=AbortSignal.timeout(60000)
     let response=await fetch(endpoint,{signal})
@@ -84,7 +92,10 @@ form.onsubmit=async e=>{
     }
     const data=await response.json()
     if(!response.ok)statusLine.textContent=data.error||'Request unavailable.'
-    else render(data)
+    else {
+      if(data.decision||data.count===0)lastReport={url,at:Date.now(),data}
+      render(data)
+    }
   }catch{statusLine.textContent='Analysis unavailable. Check your connection and try again.'}
   finally{button.disabled=false}
 }

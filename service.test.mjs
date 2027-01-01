@@ -175,3 +175,21 @@ test('Original lab decisions remain reproducible for both historical sets',async
   }
  }
 })
+
+test('Workflow is a named JSON attachment with no embedded credentials',async()=>{
+ const r=await run('/flowpilot-n8n.json')
+ assert.equal(r.headers.get('content-disposition'),'attachment; filename="flowpilot-n8n.json"')
+ const flow=await r.json()
+ assert.equal(flow.active,false)
+ assert.equal(flow.nodes[1].credentials,undefined)
+ assert.equal(flow.nodes[1].parameters.url,'https://ali-hassan-ai.y2k8254.workers.dev/api/flow')
+})
+test('Trial wording permits duration alternatives and preserves change guards',async()=>{
+ for(const [question,status] of [
+  ['How long can we evaluate Pro at no cost?','answer'],
+  ['Is the free trial on Pro one week or two?','answer'],
+  ['Can you extend my trial by one week or two?','review'],
+  ['How long can we evaluate Basic at no cost?','review']]){
+    assert.equal((await (await run('/api/answer',{plan:'Pro',question})).json()).status,status)
+ }
+})

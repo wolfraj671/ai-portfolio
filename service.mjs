@@ -100,7 +100,7 @@ export default {
     if(!Object.hasOwn(assets,key))return new Response('Page not found',{status:404})
     const [mime,encoded]=assets[key]
     const headers={'Content-Type':mime,'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Cache-Control':mime.startsWith('image/')?'public,max-age=3600':'no-cache'}
-    if(/\.(zip|pdf)$/.test(key))headers['Content-Disposition']='attachment; filename="'+key.split('/').pop()+'"'
+    if(key==='/flowpilot-n8n.json'||/\.(zip|pdf)$/.test(key))headers['Content-Disposition']='attachment; filename="'+key.split('/').pop()+'"'
     return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),{headers})
   }
 }
@@ -108,6 +108,8 @@ export default {
 // Keep the original engine untouched so its historical experiments remain reproducible.
 function supportDecision(question,plan){
   const normalized=question.normalize('NFKC').toLowerCase()
+    .replace(/\bevaluate (pro|basic) at no cost\b/g,'try $1 for free')
+    .replace(/\b(one|two|1|2) weeks? or (one|two|1|2)( weeks?)?\b/g,'weeks')
     .replace(/\bfree trail\b/g,'free trial')
     .replace(/\b(duraton|durration)\b/g,'duration')
     .replace(/\blenght\b/g,'length')

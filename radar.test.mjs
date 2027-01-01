@@ -78,3 +78,16 @@ test('Browser fallback constrains sources, input size and caching',async()=>{
   assert.equal((await send({...input,stars:-1})).status,400)
   assert.equal((await send({foo:'x'.repeat(65537)})).status,400)
 })
+
+test('Review-only candidates require separation and cannot change priority or enable compare',()=>{
+ const vec=s=>[s,Math.sqrt(1-s*s)]
+ const [row]=rank(sample(),[vec(1),vec(.45),vec(.75),vec(.96)])
+ assert.equal(row.review.item.number,3)
+ assert.equal(row.pair,undefined)
+ assert.equal(row.score,6)
+ assert.equal(grounded(row,{number:1,quote:issue.title,action:'compare'}),null)
+ for(const [a,b] of [[.72,.75],[.40,.64]]){
+   const [r]=rank(sample(),[vec(1),vec(a),vec(b),vec(.96)])
+   assert.equal(r.review,undefined)
+ }
+})

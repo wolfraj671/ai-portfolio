@@ -55,17 +55,24 @@ export function cosine(a,b){
   const norm=v=>Math.hypot(...v)
   return a.reduce((s,x,i)=>s+x*b[i],0)/(norm(a)*norm(b)||1)
 }
+// A review candidate is a weaker lead. It never changes priority or unlocks a tool action.
+function selectMatches(other){
+  const [first,second]=other.filter(y=>y.item.number)
+  if(first?.score>=0.84)return {pair:first}
+  if(second && first.score>=0.68 && first.score-second.score>=0.06)return {review:first}
+  return {}
+}
 export function rank(data,vectors){
   const all=[...data.open,...data.closed,...data.docs]
   return data.open.map((x,i)=>{
     const other=all.map((item,k)=>({item,score:cosine(vectors[i],vectors[k])}))
       .filter(({item})=>item!==x).sort((a,b)=>b.score-a.score)
-    const pair=other.find(y=>y.item.number && y.score>=0.84)
+    const {pair,review}=selectMatches(other)
     const history=other.find(y=>y.item.state==='closed')
     const doc=other.find(y=>!y.item.number)
     const urgent=x.labels.some(l=>/critical|blocker|regression|high.priority|\bp0\b/i.test(l))
     const score=(urgent?5:0)+(pair?2:0)+Math.min(x.comments,4)
-    return {issue:x,pair,history,doc,score,urgent}
+    return {issue:x,pair,review,history,doc,score,urgent}
   }).sort((a,b)=>b.score-a.score)
 }
 const actions={
@@ -178,12 +185,23 @@ async function evaluateTitles(ai){
   const {data}=await ai.run('@cf/baai/bge-small-en-v1.5',{text})
   if(data.length!==text.length||data.some(v=>!v.length||!v.every(Number.isFinite)||v.length!==data[0].length||!Math.hypot(...v)))throw Error('Missing vectors')
   const rows=rank({open:issues,closed:history,docs:[]},data)
-  const pairs=rows.map(({issue,history:nearest,pair})=>{
+  const pairs=rows.map(({issue,history:nearest,pair,review})=>{
     const expected=linkedTitles.find(x=>x[0]===issue.number)[1]
-    return {query:issue.number,expected,nearest:nearest.item.number,cosine:Number(nearest.score.toFixed(3)),flagged:pair?.item.number??null}
+    const index=issues.indexOf(issue)
+    const controls=history.map((item,k)=>({item,score:cosine(data[index],data[issues.length+k])}))
+      .filter(x=>x.item.number!==expected).sort((a,b)=>b.score-a.score)
+    const withheld=selectMatches(controls)
+    return {query:issue.number,expected,nearest:nearest.item.number,cosine:Number(nearest.score.toFixed(3)),
+      flagged:pair?.item.number??null,review:review?.item.number??null,
+      // Exclude the linked target and measure spurious suggestions among the remaining titles.
+      withheldFlag:withheld.pair?.item.number??null,withheldReview:withheld.review?.item.number??null}
   })
-  return {description:'Four linked microsoft/vscode duplicates. Titles only, no negative examples. Retrieval check only, not a population accuracy estimate.',
+  return {description:'Four linked VS Code title pairs. Four additional controls remove the linked target. Other titles are assumed unrelated, not independently labelled. Exploratory development cases only.',
     source:'https://github.com/microsoft/vscode/issues/',model:'BGE small en v1.5',threshold:0.84,
+    reviewMinimum:0.68,minimumGap:0.06,
+    correctReviewLeads:pairs.filter(p=>p.review===p.expected).length,
+    incorrectReviewLeads:pairs.filter(p=>p.review&&p.review!==p.expected).length,
+    controls:pairs.length,controlFlags:pairs.filter(p=>p.withheldFlag).length,controlReviewLeads:pairs.filter(p=>p.withheldReview).length,
     total:pairs.length,nearestCorrect:pairs.filter(p=>p.expected===p.nearest).length,
     correctFlags:pairs.filter(p=>p.expected===p.flagged).length,incorrectFlags:pairs.filter(p=>p.flagged&&p.expected!==p.flagged).length,pairs}
 }
