@@ -47,9 +47,12 @@ Run `node radar-e2e.mjs` with Google Chrome, npm and network access. The existin
 
 ## Evaluation
 
-Run `python3 evaluate.py` against [eval.json](eval.json). Each example lists the test kind, input and expected output. The local run passed 14 of 14 checks across URL parsing, hand-specified vectors and grounded action validation. These are deterministic regression checks, not a measured semantic accuracy rate. The vectors test the comparison logic only. No human-labelled duplicate benchmark or user study has been run.
+Run `python3 evaluate.py` against [eval.json](eval.json). Each example lists the test kind, input and expected output. The local run passed 14 of 14 checks across URL parsing, hand-specified vectors and grounded action validation. These are deterministic regression checks, not a measured semantic accuracy rate. The vectors test the comparison logic only. Deterministic tests are separate from the public pair evaluation below. No independent user study has been run.
 
 ### Live retrieval checks
+
+- [Frozen external pairs](https://ali-hassan-ai.y2k8254.workers.dev/api/radar/evaluation?set=holdout) use five CPython and three VS Code pairs whose duplicate links were explicitly recorded by contributors or GitHub closure relationships. The [dataset](issue-holdout.json) preserves both issue numbers and titles, grouped by repository. Withheld-target controls assume other targets are distinct; they are not independently labelled negative pairs. Run `python3 issue-holdout.py` for the lexical baseline (6/8 nearest). Compare actual model output separately. Do not tune on this sample or infer production accuracy.
+
 
 - [Public pairs](https://ali-hassan-ai.y2k8254.workers.dev/api/radar/evaluation) ranks four linked VS Code reports and repeats the search without the linked target. The remaining titles are assumed unrelated.
 - [Synthetic challenge](https://ali-hassan-ai.y2k8254.workers.dev/api/radar/evaluation?set=challenge) compares six original bug reports with a paraphrase and a different bug using similar words. Each query also runs without its paraphrase. Inspect the returned rows before interpreting the totals. A wrong flag when a match exists and a flag when no match exists are counted separately.
@@ -63,3 +66,6 @@ When a required GitHub read returns 429 or an explicit quota-related 403, that W
 - **What makes this an agent?** The model chooses which evidence to retrieve via a structured function call. Application code controls the available arguments, sources and actions.
 - **What can fail?** Similar issue templates can inflate similarity. English embeddings may miss multilingual matches. A sample may miss the original report. Quote validation catches fabricated excerpts but cannot establish intent.
 - **What would I measure next?** Label real pairs with a maintainer, split by repository, then compare precision and recall at different thresholds against a lexical baseline.
+
+## Release browser and integration checks
+The release runner exercises Chrome, Playwright Firefox and Linux WebKit at mobile and desktop widths. Linux WebKit is useful engine coverage but is not physical Apple Safari. A disposable n8n Docker test imports the workflow with a random local-only credential, simulates a failed request and checks the local Worker queue after retry. No live inbox or paid service is involved. See release logs for actual results.

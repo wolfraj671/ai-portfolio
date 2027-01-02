@@ -220,6 +220,92 @@ async function evaluateChallenge(ai){
     incorrectReviews:rows.filter(r=>r.review&&r.review!==r.expected).length,rows}
 }
 
+// Frozen outside the threshold development set. Source: issue-holdout.json.
+export const holdoutGroups=[
+  {
+    "repository": "python/cpython",
+    "pairs": [
+      [
+        132948,
+        124619,
+        "Crash with PyGILState_Ensure called from background thread during finalization on Python 3.14.0a7",
+        "PyGILStateEnsure() (Probably) Crashes If Called After Finalization"
+      ],
+      [
+        116329,
+        116749,
+        "Disable the GIL by default in free-threaded builds",
+        "Disable GIL by default in free-threaded build"
+      ],
+      [
+        142078,
+        127068,
+        "Multi-line input prompt mishandled in REPL",
+        "New REPL repeats prompt with newline after each key"
+      ],
+      [
+        136224,
+        121376,
+        "cpython uses old cached bytecode when you change the source to fast",
+        "Uses a higher granularity than seconds for .pyc file invalidation"
+      ],
+      [
+        125857,
+        125927,
+        "Clarify Docs About Daemon Threads",
+        "Clarify the Nature of Python Threads Relative to Other Programming Languages"
+      ]
+    ]
+  },
+  {
+    "repository": "microsoft/vscode",
+    "pairs": [
+      [
+        290376,
+        224488,
+        "Terminal Clear Command Not cleared correctly",
+        "Ship newer version of conpty"
+      ],
+      [
+        293585,
+        288707,
+        "Integrated Terminal not working / not showing output",
+        "Not typing in terminal"
+      ],
+      [
+        256970,
+        256882,
+        "Agent is unable to make subsequent terminal tool calls after a pager terminal command is executed",
+        "Chat: Agent mode gets stuck in terminal pager"
+      ]
+    ]
+  }
+]
+let holdoutResult
+export async function evaluateHoldout(ai){
+  const text=holdoutGroups.flatMap(g=>g.pairs.flatMap(p=>p.slice(2)))
+  const {data}=await ai.run('@cf/baai/bge-small-en-v1.5',{text})
+  if(data.length!==text.length||data.some(v=>!v.length||!v.every(Number.isFinite)||v.length!==data[0].length||!Math.hypot(...v)))throw Error('Missing vectors')
+  const rows=[]
+  let offset=0
+  for(const g of holdoutGroups){
+    for(const [i,[query,expected]] of g.pairs.entries()){
+      const candidates=g.pairs.map((p,j)=>({item:{number:p[1]},score:cosine(data[offset+2*i],data[offset+2*j+1])})).sort((a,b)=>b.score-a.score)
+      const found=selectMatches(candidates)
+      const withheld=selectMatches(candidates.filter(x=>x.item.number!==expected))
+      rows.push({repo:g.repository,query,expected,nearest:candidates[0].item.number,similarity:Number(candidates[0].score.toFixed(4)),
+        gap:Number((candidates[0].score-candidates[1].score).toFixed(4)),flag:found.pair?.item.number??null,review:found.review?.item.number??null,
+        withheldFlag:withheld.pair?.item.number??null,withheldReview:withheld.review?.item.number??null})
+    }
+    offset+=2*g.pairs.length
+  }
+  return {description:'Eight externally confirmed positive pairs across two repositories. Other linked targets are presumed distractors, not independently labelled negatives. Title-only frozen evaluation; no tuning.',
+    total:rows.length,nearestCorrect:rows.filter(r=>r.nearest===r.expected).length,
+    correctFlags:rows.filter(r=>r.flag===r.expected).length,wrongFlags:rows.filter(r=>r.flag&&r.flag!==r.expected).length,
+    correctReviews:rows.filter(r=>r.review===r.expected).length,wrongReviews:rows.filter(r=>r.review&&r.review!==r.expected).length,
+    controlFlags:rows.filter(r=>r.withheldFlag).length,controlReviews:rows.filter(r=>r.withheldReview).length,rows}
+}
+
 let benchmarkResult
 async function evaluateTitles(ai){
   const issues=linkedTitles.map(([number,,title])=>({number,title,labels:[],comments:0}))
@@ -259,7 +345,17 @@ function throttled(){
 }
 export async function radarRequest(request,env){
   if(request.method==='GET'&&new URL(request.url).pathname==='/api/radar/evaluation'){
-    const challenge=new URL(request.url).searchParams.get('set')==='challenge'
+    const set=new URL(request.url).searchParams.get('set')
+    if(set==='holdout'){
+      try{
+        holdoutResult??=evaluateHoldout(env.AI)
+        return Response.json(await holdoutResult)
+      }catch{
+        holdoutResult=undefined
+        return Response.json({error:'Embedding service unavailable. No score calculated.'},{status:503})
+      }
+    }
+    const challenge=set==='challenge'
     try{
       if(challenge){
         challengeResult??=await evaluateChallenge(env.AI)

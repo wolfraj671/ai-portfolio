@@ -139,3 +139,16 @@ test('Competing high scores cannot enable compare or increase priority',()=>{
   assert.equal(r.score,6)
   assert.equal(grounded(r,{number:1,quote:issue.title,action:'compare'}),null)
 })
+
+test('Frozen external pairs match the dataset and score repository-specific controls',async()=>{
+ const {holdoutGroups,evaluateHoldout}=await import('./radar.mjs')
+ const {readFileSync}=await import('node:fs')
+ assert.deepEqual(holdoutGroups,JSON.parse(readFileSync(new URL('./issue-holdout.json',import.meta.url))).groups)
+ await assert.rejects(evaluateHoldout({run:()=>({data:[]})}),/Missing vectors/)
+ // Perfect vectors are test fixtures only; this checks metric arithmetic, not embeddings.
+ const result=await evaluateHoldout({run:(_,input)=>({data:input.text.map((_,j)=>Array.from({length:8},(_,i)=>Number(i===Math.floor(j/2))))})})
+ assert.deepEqual([result.total,result.nearestCorrect,result.correctFlags,result.wrongFlags,result.correctReviews,result.controlFlags,result.controlReviews],[8,8,8,0,0,0,0])
+ assert.equal(result.rows.filter(x=>x.repo==='python/cpython').length,5)
+ const tied=await evaluateHoldout({run:(_,input)=>({data:input.text.map(()=>[1,0])})})
+ assert.equal(tied.rows.filter(r=>r.flag||r.review).length,0)
+})

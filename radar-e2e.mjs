@@ -12,7 +12,13 @@ let browser
 try{
  execFileSync('npm',['install','--prefix',dir,'--ignore-scripts','--no-save','playwright-core@1.51.1','axe-core@4.10.3','typescript@5.8.3'])
  execFileSync(dir+'/node_modules/.bin/tsc',['--strict','--module','es2022','--target','es2022','--noEmit','radar.ts'],{stdio:'inherit'})
- browser=await require('playwright-core').chromium.launch({channel:'chrome'})
+ const playwright=require('playwright-core')
+ // Chrome is preinstalled on the release runner. Add two free Linux engines.
+ if(process.env.GITHUB_ACTIONS==='true'){
+   execFileSync('node',[dir+'/node_modules/playwright-core/cli.js','install','--with-deps','firefox','webkit'],{stdio:'inherit'})
+ }
+ for(const engine of (process.env.GITHUB_ACTIONS==='true'?['chromium','firefox','webkit']:['chromium'])){
+ browser=await playwright[engine].launch(engine==='chromium'?{channel:'chrome'}:{})
  for(const width of [375,1280]){
   const page=await browser.newPage({viewport:{width,height:820},reducedMotion:'reduce'})
   const errors=[]
@@ -38,8 +44,16 @@ try{
   const issues=await page.evaluate(async()=> (await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]))
   assert.deepEqual(issues,[])
   assert.deepEqual(errors,[])
-  console.log('IssueRadar Playwright passed',width)
+  console.log('IssueRadar Playwright passed',engine,width)
+  for(const path of ['flowpilot.html','gridpulse.html','intelligence.html','lab.html?helios','lab.html?ink','cv.html','de.html','studies.html']){
+    await page.goto('http://127.0.0.1:8194/'+path,{waitUntil:'domcontentloaded'})
+    assert.ok(await page.locator('h1').isVisible(),engine+' '+path+' heading')
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),engine+' '+path+' overflow')
+  }
+  console.log('Cross-browser page smoke checks passed',engine,width)
   await page.close()
+ }
+ await browser.close();browser=undefined
  }
 }finally{await browser?.close();server.close();rmSync(dir,{recursive:true,force:true})}
 
@@ -48,3 +62,5 @@ const sample=await collect('pallets/flask')
 assert.ok(Number.isInteger(sample.stars)&&sample.stars>0)
 assert.ok(sample.open.every(x=>Number.isInteger(x.number)&&x.url.startsWith('https://github.com/pallets/flask/issues/')))
 console.log('Live GitHub REST',sample.retrieved,sample.repo,sample.open.length,sample.closed.length,sample.docs.length)
+
+if(process.env.GITHUB_ACTIONS==='true')await import('./native-n8n-test.mjs')

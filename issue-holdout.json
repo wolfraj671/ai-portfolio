@@ -1,0 +1,18 @@
+{
+  "frozen": "2027-01-02",
+  "description": "Eight externally confirmed public issue pairs; groups split by repository. Positive labels are explicit GitHub duplicate relationships or contributor commands, not labels created by the model. In each group, the other linked targets are presumed distractors; they are not independently confirmed negatives. Title-only batch; no tuning on this set.",
+  "groups": [
+    {"repository":"python/cpython","pairs":[
+      [132948,124619,"Crash with PyGILState_Ensure called from background thread during finalization on Python 3.14.0a7","PyGILStateEnsure() (Probably) Crashes If Called After Finalization"],
+      [116329,116749,"Disable the GIL by default in free-threaded builds","Disable GIL by default in free-threaded build"],
+      [142078,127068,"Multi-line input prompt mishandled in REPL","New REPL repeats prompt with newline after each key"],
+      [136224,121376,"cpython uses old cached bytecode when you change the source to fast","Uses a higher granularity than seconds for .pyc file invalidation"],
+      [125857,125927,"Clarify Docs About Daemon Threads","Clarify the Nature of Python Threads Relative to Other Programming Languages"]
+    ]},
+    {"repository":"microsoft/vscode","pairs":[
+      [290376,224488,"Terminal Clear Command Not cleared correctly","Ship newer version of conpty"],
+      [293585,288707,"Integrated Terminal not working / not showing output","Not typing in terminal"],
+      [256970,256882,"Agent is unable to make subsequent terminal tool calls after a pager terminal command is executed","Chat: Agent mode gets stuck in terminal pager"]
+    ]}
+  ]
+}
