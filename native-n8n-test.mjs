@@ -38,7 +38,7 @@ const docker=(...args)=>new Promise((resolve,reject)=>{
 })
 const image='docker.n8n.io/n8nio/n8n:2.22.4'
 const run=(...args)=>docker('run','--rm','--network','host','--user',process.getuid()+':'+process.getgid(),
- '-v',folder+':/qa','-v',folder+'/db:/home/node/.n8n','-e','N8N_ENCRYPTION_KEY='+encryptionKey,'-e','N8N_DIAGNOSTICS_ENABLED=false','-e','N8N_VERSION_NOTIFICATIONS_ENABLED=false','-e','N8N_PERSONALIZATION_ENABLED=false','-e','N8N_BLOCK_ENV_ACCESS_IN_NODE=true',image,...args)
+ '-v',folder+':/qa','-v',folder+'/db:/home/node/.n8n','-e','HOME=/home/node','-e','N8N_USER_FOLDER=/home/node','-e','N8N_ENCRYPTION_KEY='+encryptionKey,'-e','N8N_DIAGNOSTICS_ENABLED=false','-e','N8N_VERSION_NOTIFICATIONS_ENABLED=false','-e','N8N_PERSONALIZATION_ENABLED=false','-e','N8N_BLOCK_ENV_ACCESS_IN_NODE=true',image,...args)
 try{
  await run('import:credentials','--input=/qa/credentials.json')
  await run('import:workflow','--input=/qa/workflow.json')
